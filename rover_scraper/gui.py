@@ -880,6 +880,7 @@ class CardMover(QObject):
         self.cards: dict[QFrame, tuple[str, QHBoxLayout]] = {}               # card -> (column, title row)
         self.press: tuple[QFrame, QPointF] | None = None
         self.dragging: QFrame | None = None
+        self.locked = False                # Lock Cards: no card can be dragged
         self.origin = 0                    # the dragged card's place when the drag began
         self.target: int | None = None     # where it lands if let go now (None: outside the column: its origin)
         self.grab_offset = QPoint()        # where in the card it was picked up
@@ -909,21 +910,32 @@ class CardMover(QObject):
     def add_card(self, column: str, frame: QFrame, head: QHBoxLayout) -> None:
         self.cards[frame] = (column, head)
         frame.installEventFilter(self)
-        for i in range(head.count()):
-            w = head.itemAt(i).widget()
-            if isinstance(w, QLabel):
+        self._show_draggable(frame)
+
+    def _titles_of(self, frame: QFrame) -> list[QLabel]:
+        head = self.cards[frame][1]
+        return [w for w in (head.itemAt(i).widget() for i in range(head.count())) if isinstance(w, QLabel)]
+
+    def _show_draggable(self, frame: QFrame) -> None:
+        """The title shows an open hand and says the card can be dragged, unless the cards are locked."""
+        for w in self._titles_of(frame):
+            if self.locked:
+                w.unsetCursor()
+                w.setToolTip("")
+            else:
                 w.setCursor(Qt.CursorShape.OpenHandCursor)
-                w.setToolTip("Drag to move this card up or down")
+                w.setToolTip("Drag to move this card up or down (from its title or any empty part of it)")
+
+    def set_locked(self, locked: bool) -> None:
+        """Lock Cards: no card can be dragged (one being dragged is still let go as usual)."""
+        self.locked = locked
+        for frame in self.cards:
+            self._show_draggable(frame)
 
     def column_cards(self, column: str) -> list[QFrame]:
         layout = self.columns[column][0]
         items = [layout.itemAt(i).widget() for i in range(layout.count())]
         return [w for w in items if w in self.cards]
-
-    def _in_head(self, frame: QFrame, global_pos: QPointF) -> bool:
-        head = self.cards[frame][1]
-        r = head.geometry().adjusted(-8, -8, 8, 4)                 # the row, and the card's margin around it
-        return r.contains(frame.mapFromGlobal(global_pos.toPoint()))
 
     def eventFilter(self, obj, event) -> bool:
         t = event.type()
@@ -943,7 +955,9 @@ class CardMover(QObject):
         if obj not in self.cards:
             return False
         if t == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
-            if self._in_head(obj, event.globalPosition()):
+            # Any press that reaches the card: its title, its empty space or plain text. Buttons, fields, check
+            # boxes and the activity log keep their own presses, so they never get here.
+            if not self.locked and self.dragging is None:
                 self.press = (obj, event.globalPosition())
                 return True
         elif t == QEvent.Type.MouseMove and self.press is not None and self.press[0] is obj:
@@ -1269,6 +1283,11 @@ class MainWindow(QMainWindow):
             self.page_buttons[name] = b
             hl.addWidget(b)
         hl.addStretch()
+        # Lock Cards: in plain sight (not in a menu), for the Download page's cards (the user, 2026-11-28)
+        self.lock_cards_box = QCheckBox("Lock Cards")
+        self.lock_cards_box.setToolTip("Keep the cards where they are: dragging them does nothing while this is on")
+        hl.addWidget(self.lock_cards_box)
+        hl.addSpacing(16)
         self.pill = label("● Mars Vista: not connected", "pill")
         self.pill.setProperty("tone", "idle")
         hl.addWidget(self.pill)
@@ -1339,6 +1358,7 @@ class MainWindow(QMainWindow):
         for frame in self.right_cards + [self.activity_card]:
             self.card_mover.add_card("right", frame, self.card_heads[card_title(frame)])
         self.card_mover.moved.connect(self._card_moved)
+        self.lock_cards_box.toggled.connect(self._lock_cards)
 
         bottom = QFrame()
         bottom.setObjectName("bottomBar")
@@ -1766,6 +1786,16 @@ class MainWindow(QMainWindow):
         for column in ("left", "right"):
             self.card_mover.apply_order(column, list(self.settings.card_order.get(column, [])))
         self._update_right_stretch()
+        locked = bool(self.settings.cards_locked)
+        self.lock_cards_box.blockSignals(True)
+        self.lock_cards_box.setChecked(locked)
+        self.lock_cards_box.blockSignals(False)
+        self.card_mover.set_locked(locked)
+
+    def _lock_cards(self, locked: bool) -> None:
+        self.settings.cards_locked = locked
+        self.card_mover.set_locked(locked)
+        self._save_settings()
 
     def _set_card_open(self, name: str, open_: bool, save: bool = True) -> None:
         frame, body, toggle = self.foldable[name]
@@ -2243,6 +2273,7 @@ class MainWindow(QMainWindow):
         self.page_name = name
         page = self.photos_page if name == "Photos" else self.download_page
         self.pages.setCurrentWidget(page)
+        self.lock_cards_box.setVisible(name != "Photos")       # the cards are on the Download page
         for n, b in self.page_buttons.items():
             b.setChecked(n == name)
         for n, act in self.page_actions.items():
@@ -2588,7 +2619,7 @@ class MainWindow(QMainWindow):
 
     # View menu choices, and the download options in the left column (File > Settings > Reset Settings to Defaults).
     VIEW_FIELDS = ("data_unit", "speed_unit", "speed_window", "theme", "show_log", "collapsed_cards",
-                   "window_opacity", "photo_thumb_size", "photo_sol_sort", "card_order")
+                   "window_opacity", "photo_thumb_size", "photo_sol_sort", "card_order", "cards_locked")
     OPTION_FIELDS = ("rovers", "excluded_cameras", "check_existing", "sol_from", "sol_to", "workers", "limit_on",
                      "limit_files", "limit_period")
 
@@ -2596,7 +2627,8 @@ class MainWindow(QMainWindow):
         answer = QMessageBox.question(
             self, "Reset View Options?",
             "Put data and speed units, speed averaging, theme, the activity log, folded cards, the order of the "
-            "cards, window opacity, the thumbnail size and the order of the sols list back to their defaults?")
+            "cards, Lock Cards, window opacity, the thumbnail size and the order of the sols list back to their "
+            "defaults?")
         if answer != QMessageBox.StandardButton.Yes:
             return
         defaults = Settings()
