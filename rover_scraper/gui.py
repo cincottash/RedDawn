@@ -19,7 +19,8 @@ import threading
 import time
 import traceback
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QProcess, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QPoint, QPointF, QProcess, QPropertyAnimation, Qt, QTimer,
+                            QUrl, Signal)
 from PySide6.QtGui import (QActionGroup, QColor, QDesktopServices, QFont, QIcon, QIntValidator, QKeySequence,
                            QPalette)
 from PySide6.QtGui import QPixmap
@@ -423,7 +424,7 @@ def apply_theme(app: QApplication, t: dict, only=None) -> None:
         QFrame#card QLabel, QFrame#card QCheckBox {{ background: transparent; }}
         QLabel#appTitle {{ font-size: 13pt; font-weight: 600; }}
         QLabel#cardTitle {{ color: {t['muted']}; font-size: 8.5pt; font-weight: 700; letter-spacing: 0.6px; }}
-        QFrame#dropLine {{ background: {t['accent']}; border: none; border-radius: 1px; }}
+        QFrame#dropSpot {{ background: transparent; border: 2px dashed {t['accent']}; border-radius: 8px; }}
         QLabel#muted {{ color: {t['muted']}; }}
         QLabel#big {{ font-size: 11pt; font-weight: 600; }}
         QLabel#value {{ font-weight: 600; }}
@@ -862,9 +863,14 @@ class PopupOpacity(QObject):
         return False
 
 
+SLIDE_MS = 150                     # how long a card takes to slide aside (or into its new place)
+
+
 class CardMover(QObject):
-    """Drag a card of the Download page by its title row to another place in its own column. A line shows where
-    it will go; letting go outside the column puts it back. moved(column) follows a move."""
+    """Drag a card of the Download page by its title row to another place in its own column. While it's dragged, a
+    see-through copy follows the pointer, an outlined empty spot shows where it will land, and the other cards
+    slide aside to make room. Letting go puts it in the spot; outside the column, everything slides back.
+    moved(column) follows a move."""
 
     moved = Signal(str)
 
@@ -874,11 +880,14 @@ class CardMover(QObject):
         self.cards: dict[QFrame, tuple[str, QHBoxLayout]] = {}               # card -> (column, title row)
         self.press: tuple[QFrame, QPointF] | None = None
         self.dragging: QFrame | None = None
-        self.target: int | None = None
-        self.line = QFrame()
-        self.line.setObjectName("dropLine")
-        self.line.setFixedHeight(3)
-        self.line.hide()
+        self.origin = 0                    # the dragged card's place when the drag began
+        self.target: int | None = None     # where it lands if let go now (None: outside the column: its origin)
+        self.grab_offset = QPoint()        # where in the card it was picked up
+        self.ghost: QLabel | None = None   # the see-through copy under the pointer
+        self.spot = QFrame()               # the empty outline in the column, where the card will land
+        self.spot.setObjectName("dropSpot")
+        self.spot.hide()
+        self.slides: dict[QWidget, QPropertyAnimation] = {}
 
     def add_column(self, name: str, layout: QVBoxLayout, widget: QWidget, area: QWidget) -> None:
         self.columns[name] = (layout, widget, area)
@@ -914,7 +923,7 @@ class CardMover(QObject):
             if self.dragging is None:
                 if (event.globalPosition() - self.press[1]).manhattanLength() < QApplication.startDragDistance():
                     return True
-                self._start(obj)
+                self._start(obj, self.press[1])
             self._track(event.globalPosition())
             return True
         elif t == QEvent.Type.MouseButtonRelease and self.press is not None and self.press[0] is obj:
@@ -924,66 +933,107 @@ class CardMover(QObject):
             return True
         return False
 
-    def _start(self, frame: QFrame) -> None:
+    def _start(self, frame: QFrame, press_global: QPointF) -> None:
+        """The card leaves its column for the pointer: a see-through copy follows the pointer, and an empty
+        outline of the same size takes its place."""
+        column = self.cards[frame][0]
+        layout, widget, _area = self.columns[column]
         self.dragging = frame
-        effect = QGraphicsOpacityEffect(frame)
-        effect.setOpacity(0.45)
-        frame.setGraphicsEffect(effect)
+        self.origin = self.column_cards(column).index(frame)
+        self.target = self.origin
+        self.grab_offset = frame.mapFromGlobal(press_global.toPoint())
+        ghost = QLabel(frame.window())
+        ghost.setPixmap(frame.grab())
+        ghost.setFixedSize(frame.size())
+        ghost.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        effect = QGraphicsOpacityEffect(ghost)
+        effect.setOpacity(0.8)
+        ghost.setGraphicsEffect(effect)
+        self.ghost = ghost
+        at = layout.indexOf(frame)
+        stretch = layout.stretch(at)
+        self.spot.setParent(widget)
+        self.spot.setFixedHeight(frame.height())
+        layout.removeWidget(frame)
+        frame.hide()
+        layout.insertWidget(at, self.spot, stretch)
+        self.spot.show()
+        layout.activate()
+        ghost.show()
+        ghost.raise_()
         QApplication.setOverrideCursor(Qt.CursorShape.ClosedHandCursor)
-        self.line.setParent(self.columns[self.cards[frame][0]][1])
 
-    def drop_index(self, column: str, global_pos: QPointF) -> int | None:
-        """Where a card let go here goes, among the column's cards (None: outside the column)."""
-        _layout, widget, area = self.columns[column]
-        if not area.rect().contains(area.mapFromGlobal(global_pos.toPoint())):
-            return None
-        y = widget.mapFromGlobal(global_pos.toPoint()).y()
-        cards = self.column_cards(column)
-        shown = [c for c in cards if c.isVisible()]
-        for c in shown:
-            if y < c.geometry().center().y():
-                return cards.index(c)
-        return cards.index(shown[-1]) + 1 if shown else len(cards)
+    def _slot(self, column: str, y: int) -> int:
+        """The place among the other cards for a card let go at height y of the column: before the first card
+        whose middle is below y (where the layout puts that card, not where it is in the middle of sliding)."""
+        layout = self.columns[column][0]
+        others = self.column_cards(column)
+        for i, c in enumerate(others):
+            if c.isVisible() and y < layout.itemAt(layout.indexOf(c)).geometry().center().y():
+                return i
+        return len(others)
 
     def _track(self, global_pos: QPointF) -> None:
+        g = global_pos.toPoint()
+        self.ghost.move(self.ghost.parentWidget().mapFromGlobal(g) - self.grab_offset)
         column = self.cards[self.dragging][0]
-        self.target = self.drop_index(column, global_pos)
-        if self.target is None:
-            self.line.hide()
+        _layout, widget, area = self.columns[column]
+        inside = area.rect().contains(area.mapFromGlobal(g))
+        self.target = self._slot(column, widget.mapFromGlobal(g).y()) if inside else None
+        self._put_spot(column, self.origin if self.target is None else self.target)
+
+    def _put_spot(self, column: str, index: int) -> None:
+        """Move the empty outline to this place; the cards it passes slide up or down to make room."""
+        layout = self.columns[column][0]
+        at = layout.indexOf(self.spot)
+        if at == index:                                 # the cards come first in the column's layout
             return
-        cards = self.column_cards(column)
-        before = cards[self.target - 1] if self.target > 0 else None
-        after = cards[self.target] if self.target < len(cards) else None
-        ref = after or before
-        if before is not None and after is not None:
-            y = (before.geometry().bottom() + after.geometry().top()) // 2
-        elif after is not None:
-            y = after.geometry().top() - 6
-        else:
-            y = before.geometry().bottom() + 6
-        # Kept inside the column: its first card starts at the very top (and Activity may reach the bottom), so a
-        # line above the first card or below the last one was drawn outside it, out of sight.
-        height = self.columns[column][1].height()
-        y = min(max(y, 1), height - 2)
-        self.line.setGeometry(ref.geometry().left(), y - 1, ref.geometry().width(), 3)
-        self.line.show()
-        self.line.raise_()
+        before = {c: c.pos() for c in self.column_cards(column)}
+        stretch = layout.stretch(at)
+        layout.removeWidget(self.spot)
+        layout.insertWidget(index, self.spot, stretch)
+        layout.activate()                               # every card gets its new place at once ...
+        for c, was in before.items():
+            now = layout.itemAt(layout.indexOf(c)).geometry().topLeft()
+            if now != was:
+                self._slide(c, was, now)                # ... and is slid there from where it was
+
+    def _slide(self, widget: QWidget, start: QPoint, end: QPoint) -> None:
+        running = self.slides.get(widget)
+        if running is not None:
+            running.stop()
+        anim = QPropertyAnimation(widget, b"pos", self)
+        anim.setDuration(SLIDE_MS)
+        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        anim.setStartValue(start)
+        anim.setEndValue(end)
+        widget.move(start)
+        anim.start()
+        self.slides[widget] = anim
 
     def _finish(self, global_pos: QPointF) -> None:
+        """Let go: the card takes the outline's place (its origin when let go outside the column), sliding there
+        from where its copy was."""
         self._track(global_pos)
         frame, self.dragging = self.dragging, None
-        target, self.target = self.target, None
-        frame.setGraphicsEffect(None)
-        QApplication.restoreOverrideCursor()
-        self.line.hide()
-        if target is None:                              # let go outside the column: it stays where it was
-            return
+        self.target = None
         column = self.cards[frame][0]
-        cards = self.column_cards(column)
-        old = cards.index(frame)
-        new = target - 1 if target > old else target
-        if new != old:
-            self.move(column, frame, new)
+        layout, widget, _area = self.columns[column]
+        at = layout.indexOf(self.spot)
+        stretch = layout.stretch(at)
+        from_here = widget.mapFromGlobal(self.ghost.mapToGlobal(QPoint(0, 0)))
+        layout.removeWidget(self.spot)
+        self.spot.hide()
+        layout.insertWidget(at, frame, stretch)
+        frame.show()
+        layout.activate()
+        self._slide(frame, from_here, layout.itemAt(at).geometry().topLeft())
+        self.ghost.hide()
+        self.ghost.deleteLater()
+        self.ghost = None
+        QApplication.restoreOverrideCursor()
+        if at != self.origin:
+            self.moved.emit(column)
 
     def move(self, column: str, frame: QFrame, index: int) -> None:
         """Put a card at this place among its column's cards (the cards come first in the column's layout)."""
