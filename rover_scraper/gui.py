@@ -23,9 +23,9 @@ from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QPoint, QPointF, QPro
                             QUrl, Signal)
 from PySide6.QtGui import (QActionGroup, QColor, QDesktopServices, QFont, QIcon, QIntValidator, QKeySequence,
                            QPalette)
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QGridLayout,
-                               QComboBox, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
+                               QComboBox, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
                                QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider,
                                QStackedWidget, QToolButton, QVBoxLayout, QWidget, QWidgetAction)
 
@@ -888,6 +888,14 @@ class CardMover(QObject):
         self.spot.setObjectName("dropSpot")
         self.spot.hide()
         self.slides: dict[QWidget, QPropertyAnimation] = {}
+        # A mouse can report its position a thousand times a second, more than a drag step can be handled in;
+        # those reports then pile up and the window seems frozen until they're through. Only the newest position
+        # is kept, and it's handled at most about 60 times a second.
+        self.pending: QPointF | None = None
+        self.move_timer = QTimer(self)
+        self.move_timer.setSingleShot(True)
+        self.move_timer.setInterval(16)
+        self.move_timer.timeout.connect(self._handle_pending)
 
     def add_column(self, name: str, layout: QVBoxLayout, widget: QWidget, area: QWidget) -> None:
         self.columns[name] = (layout, widget, area)
@@ -920,18 +928,29 @@ class CardMover(QObject):
                 self.press = (obj, event.globalPosition())
                 return True
         elif t == QEvent.Type.MouseMove and self.press is not None and self.press[0] is obj:
-            if self.dragging is None:
-                if (event.globalPosition() - self.press[1]).manhattanLength() < QApplication.startDragDistance():
-                    return True
-                self._start(obj, self.press[1])
-            self._track(event.globalPosition())
+            self.pending = event.globalPosition()           # handled by the timer: only the newest one counts
+            if not self.move_timer.isActive():
+                self.move_timer.start()
             return True
         elif t == QEvent.Type.MouseButtonRelease and self.press is not None and self.press[0] is obj:
+            self.move_timer.stop()
+            self.pending = event.globalPosition()
+            self._handle_pending()                          # a quick drag may not have started yet
             self.press = None
             if self.dragging is not None:
                 self._finish(event.globalPosition())
             return True
         return False
+
+    def _handle_pending(self) -> None:
+        pos, self.pending = self.pending, None
+        if pos is None or self.press is None:
+            return
+        if self.dragging is None:
+            if (pos - self.press[1]).manhattanLength() < QApplication.startDragDistance():
+                return
+            self._start(self.press[0], self.press[1])
+        self._track(pos)
 
     def _start(self, frame: QFrame, press_global: QPointF) -> None:
         """The card leaves its column for the pointer: a see-through copy follows the pointer, and an empty
@@ -942,13 +961,20 @@ class CardMover(QObject):
         self.origin = self.column_cards(column).index(frame)
         self.target = self.origin
         self.grab_offset = frame.mapFromGlobal(press_global.toPoint())
+        # The copy is drawn see-through once, into a picture: an opacity effect would redraw it, and whatever it
+        # covers, through the effect at every move.
+        shot = frame.grab()
+        pix = QPixmap(shot.size())
+        pix.setDevicePixelRatio(shot.devicePixelRatio())
+        pix.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pix)
+        painter.setOpacity(0.8)
+        painter.drawPixmap(0, 0, shot)
+        painter.end()
         ghost = QLabel(frame.window())
-        ghost.setPixmap(frame.grab())
+        ghost.setPixmap(pix)
         ghost.setFixedSize(frame.size())
         ghost.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        effect = QGraphicsOpacityEffect(ghost)
-        effect.setOpacity(0.8)
-        ghost.setGraphicsEffect(effect)
         self.ghost = ghost
         at = layout.indexOf(frame)
         stretch = layout.stretch(at)
@@ -3480,6 +3506,8 @@ class MainWindow(QMainWindow):
             self.cancel.set()
             if self.worker:
                 self.worker.join(timeout=30)
+        if getattr(self, "slow_moments", None) is not None:    # closing can take a moment: not a freeze
+            self.slow_moments.stop()
         self._save_settings()
         self.tracker.save()
         self.photos_page.shutdown()
