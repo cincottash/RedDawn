@@ -887,11 +887,17 @@ class CardMover(QObject):
         self.spot = QFrame()               # the empty outline in the column, where the card will land
         self.spot.setObjectName("dropSpot")
         self.spot.hide()
+        # Once the drag has begun the card is hidden, and on a real desktop a hidden widget stops getting the mouse:
+        # the moves and the release went to whatever was under the pointer, so the card could never be let go
+        # (the user, 2026-11-28). The outline, shown for the whole drag, takes the mouse instead.
+        self.spot.installEventFilter(self)
+        self.spot.setMouseTracking(True)        # moves without the button too: they show a release was missed
         self.slides: dict[QWidget, QPropertyAnimation] = {}
-        # A mouse can report its position a thousand times a second, more than a drag step can be handled in;
-        # those reports then pile up and the window seems frozen until they're through. Only the newest position
-        # is kept, and it's handled at most about 60 times a second.
+        # A mouse can report its position a thousand times a second. Only the newest position is kept, and it's
+        # handled at most about 60 times a second: at once when 16 ms have passed since the last one, otherwise by
+        # the timer (which Windows delays while the mouse keeps moving, so it's only the fallback).
         self.pending: QPointF | None = None
+        self.last_handled = 0.0
         self.move_timer = QTimer(self)
         self.move_timer.setSingleShot(True)
         self.move_timer.setInterval(16)
@@ -920,32 +926,55 @@ class CardMover(QObject):
         return r.contains(frame.mapFromGlobal(global_pos.toPoint()))
 
     def eventFilter(self, obj, event) -> bool:
+        t = event.type()
+        if obj is self.spot:                                # during the drag: the outline has the mouse
+            if self.press is None or self.dragging is None:
+                return False
+            if t == QEvent.Type.MouseMove:
+                if not event.buttons() & Qt.MouseButton.LeftButton:     # the release was missed: let go here
+                    self._release(event.globalPosition())
+                else:
+                    self._moved(event.globalPosition())
+                return True
+            if t == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
+                self._release(event.globalPosition())
+                return True
+            return t in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick)
         if obj not in self.cards:
             return False
-        t = event.type()
         if t == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
             if self._in_head(obj, event.globalPosition()):
                 self.press = (obj, event.globalPosition())
                 return True
         elif t == QEvent.Type.MouseMove and self.press is not None and self.press[0] is obj:
-            self.pending = event.globalPosition()           # handled by the timer: only the newest one counts
-            if not self.move_timer.isActive():
-                self.move_timer.start()
+            self._moved(event.globalPosition())
             return True
         elif t == QEvent.Type.MouseButtonRelease and self.press is not None and self.press[0] is obj:
-            self.move_timer.stop()
-            self.pending = event.globalPosition()
-            self._handle_pending()                          # a quick drag may not have started yet
-            self.press = None
-            if self.dragging is not None:
-                self._finish(event.globalPosition())
+            self._release(event.globalPosition())
             return True
         return False
+
+    def _moved(self, pos: QPointF) -> None:
+        self.pending = pos                                  # only the newest one counts
+        if time.perf_counter() - self.last_handled >= 0.016:
+            self.move_timer.stop()
+            self._handle_pending()
+        elif not self.move_timer.isActive():
+            self.move_timer.start()
+
+    def _release(self, pos: QPointF) -> None:
+        self.move_timer.stop()
+        self.pending = pos
+        self._handle_pending()                              # a quick drag may not have started yet
+        self.press = None
+        if self.dragging is not None:
+            self._finish(pos)
 
     def _handle_pending(self) -> None:
         pos, self.pending = self.pending, None
         if pos is None or self.press is None:
             return
+        self.last_handled = time.perf_counter()
         if self.dragging is None:
             if (pos - self.press[1]).manhattanLength() < QApplication.startDragDistance():
                 return
@@ -981,9 +1010,10 @@ class CardMover(QObject):
         self.spot.setParent(widget)
         self.spot.setFixedHeight(frame.height())
         layout.removeWidget(frame)
-        frame.hide()
         layout.insertWidget(at, self.spot, stretch)
         self.spot.show()
+        self.spot.grabMouse()                   # before the card hides: from now on every move and the release
+        frame.hide()                            # come to the outline, wherever the pointer is
         layout.activate()
         ghost.show()
         ghost.raise_()
@@ -995,7 +1025,8 @@ class CardMover(QObject):
         layout = self.columns[column][0]
         others = self.column_cards(column)
         for i, c in enumerate(others):
-            if c.isVisible() and y < layout.itemAt(layout.indexOf(c)).geometry().center().y():
+            shown = c.isVisible() or c in self.slides               # a sliding card is hidden behind its picture
+            if shown and y < layout.itemAt(layout.indexOf(c)).geometry().center().y():
                 return i
         return len(others)
 
@@ -1014,7 +1045,7 @@ class CardMover(QObject):
         at = layout.indexOf(self.spot)
         if at == index:                                 # the cards come first in the column's layout
             return
-        before = {c: c.pos() for c in self.column_cards(column)}
+        before = {c: self._shown_at(c) for c in self.column_cards(column)}
         stretch = layout.stretch(at)
         layout.removeWidget(self.spot)
         layout.insertWidget(index, self.spot, stretch)
@@ -1024,18 +1055,55 @@ class CardMover(QObject):
             if now != was:
                 self._slide(c, was, now)                # ... and is slid there from where it was
 
-    def _slide(self, widget: QWidget, start: QPoint, end: QPoint) -> None:
-        running = self.slides.get(widget)
-        if running is not None:
-            running.stop()
-        anim = QPropertyAnimation(widget, b"pos", self)
+    def _shown_at(self, card: QWidget) -> QPoint:
+        """Where a card shows: its picture's place while it slides, otherwise its own."""
+        running = self.slides.get(card)
+        return running[1].pos() if running is not None else card.pos()
+
+    def _slide(self, card: QWidget, start: QPoint, end: QPoint) -> None:
+        """Slide a picture of the card from start to end; the card itself waits at end, hidden (its room kept), and
+        shows again when the picture arrives. Moving the live card would draw everything in it (tables, the
+        activity log, styled text) again at every step of the slide."""
+        running = self.slides.get(card)
+        if running is not None:                             # already sliding: its picture turns to the new place
+            anim, stand_in, _policy = running
+            anim.stop()
+            anim.setStartValue(stand_in.pos())
+            anim.setEndValue(end)
+            anim.start()
+            return
+        pix = card.grab()
+        stand_in = QLabel(card.parentWidget())
+        stand_in.setPixmap(pix)
+        stand_in.setFixedSize(card.size())
+        stand_in.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        stand_in.move(start)
+        stand_in.show()
+        stand_in.raise_()
+        policy = card.sizePolicy()
+        keep = QSizePolicy(policy)
+        keep.setRetainSizeWhenHidden(True)                  # hidden, it keeps its room in the column
+        card.setSizePolicy(keep)
+        card.hide()
+        anim = QPropertyAnimation(stand_in, b"pos", self)
         anim.setDuration(SLIDE_MS)
         anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         anim.setStartValue(start)
         anim.setEndValue(end)
-        widget.move(start)
+        anim.finished.connect(lambda c=card: self._end_slide(c))
+        self.slides[card] = (anim, stand_in, policy)
         anim.start()
-        self.slides[widget] = anim
+
+    def _end_slide(self, card: QWidget) -> None:
+        running = self.slides.pop(card, None)
+        if running is None:
+            return
+        anim, stand_in, policy = running
+        anim.stop()
+        card.setSizePolicy(policy)
+        card.show()
+        stand_in.hide()
+        stand_in.deleteLater()
 
     def _finish(self, global_pos: QPointF) -> None:
         """Let go: the card takes the outline's place (its origin when let go outside the column), sliding there
@@ -1048,6 +1116,7 @@ class CardMover(QObject):
         at = layout.indexOf(self.spot)
         stretch = layout.stretch(at)
         from_here = widget.mapFromGlobal(self.ghost.mapToGlobal(QPoint(0, 0)))
+        self.spot.releaseMouse()
         layout.removeWidget(self.spot)
         self.spot.hide()
         layout.insertWidget(at, frame, stretch)
