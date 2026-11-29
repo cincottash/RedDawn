@@ -1,4 +1,4 @@
-"""Desktop app for Rover Image Scraper.
+"""Desktop app for Red Dawn (called Rover Image Scraper up to version 1.6.10).
 
 Run:  python rover_scraper/gui.py
 
@@ -667,7 +667,7 @@ class SetupDialog(QDialog):
         lay.setContentsMargins(22, 18, 22, 16)
         lay.setSpacing(8)
         if first_run:
-            lay.addWidget(label("Welcome to Rover Image Scraper", "big"))
+            lay.addWidget(label("Welcome to Red Dawn", "big"))
             lay.addWidget(label("Choose where the app keeps its files. Each can be on any drive, and they don't "
                                 "have to be on the drive the program runs from.", "muted", wrap=True))
         start_dir = standard_state_dir() if first_run or not keeps_app_data() else self.old_dir
@@ -1217,7 +1217,7 @@ class MainWindow(QMainWindow):
         self.last_summary = ""
         self.details_totals = None               # Get Details: (sols done, SolResult totals) so far
 
-        self.setWindowTitle("Rover Image Scraper")
+        self.setWindowTitle("Red Dawn")
         self.setMinimumSize(900, 560)
         # Open big enough to show everything without scrolling, but never larger than the screen.
         avail = app.primaryScreen().availableGeometry() if app.primaryScreen() else None
@@ -1269,7 +1269,7 @@ class MainWindow(QMainWindow):
         header.setObjectName("header")
         hl = QHBoxLayout(header)
         hl.setContentsMargins(20, 12, 20, 12)
-        hl.addWidget(label("Rover Image Scraper", "appTitle"))
+        hl.addWidget(label("Red Dawn", "appTitle"))
         hl.addSpacing(24)
         # The two pages: downloading, and looking through the photos
         self.page_buttons: dict[str, QPushButton] = {}
@@ -2250,9 +2250,9 @@ class MainWindow(QMainWindow):
         site.triggered.connect(lambda: QDesktopServices.openUrl(QUrl("https://marsvista.dev")))
         help_m.addAction("Open App Data Folder").triggered.connect(self._open_settings_folder)
         help_m.addAction("Report a Problem").triggered.connect(lambda: QDesktopServices.openUrl(
-            QUrl("https://github.com/cincottash/RoverImageScraper/issues")))
+            QUrl("https://github.com/cincottash/RedDawn/issues")))
         help_m.addSeparator()
-        about = help_m.addAction("About Rover Image Scraper")
+        about = help_m.addAction("About Red Dawn")
         about.triggered.connect(self._about)
 
     # ---- pages ---------------------------------------------------------------------------------------------
@@ -2746,15 +2746,15 @@ class MainWindow(QMainWindow):
         QProcess.startDetached(sys.executable, args)
 
     def _about(self) -> None:
-        QMessageBox.about(self, "About Rover Image Scraper",
-                          "<b>Rover Image Scraper</b><br><br>Downloads raw photos from NASA's Mars rovers, "
+        QMessageBox.about(self, "About Red Dawn",
+                          "<b>Red Dawn</b> (formerly Rover Image Scraper)<br><br>Downloads raw photos from NASA's Mars rovers, "
                           "adding only what's missing. Curiosity and Perseverance come from the Mars Vista API; "
                           "Spirit and Opportunity from NASA's Planetary Data System archive.<br><br>"
                           'Photos: NASA/JPL-Caltech. Data: <a href="https://marsvista.dev">Mars Vista</a>.<br><br>'
                           'Copyright © 2026 cincottash. Free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General '
                           'Public License v3</a>. Source: '
-                          '<a href="https://github.com/cincottash/RoverImageScraper">github.com/cincottash/'
-                          'RoverImageScraper</a>.')
+                          '<a href="https://github.com/cincottash/RedDawn">github.com/cincottash/'
+                          'RedDawn</a>.')
 
     def _stop(self) -> None:
         if self.mode == "idle" and self.checkpoint:     # stopping a paused download: forget where it was
@@ -3619,7 +3619,7 @@ class MainWindow(QMainWindow):
 
 def main() -> int:
     app = QApplication(sys.argv)
-    app.setApplicationName("Rover Image Scraper")
+    app.setApplicationName("Red Dawn")
     app.setStyle("Fusion")
     app.setFont(QFont("Segoe UI", 10))
     icon = app_icon_path()

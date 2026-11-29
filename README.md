@@ -1,4 +1,6 @@
-# Rover Image Scraper
+# Red Dawn
+
+*Formerly Rover Image Scraper.*
 
 Downloads the raw photos taken by NASA's four Mars rovers (**Curiosity**, **Perseverance**, **Spirit** and
 **Opportunity**) into a tidy folder on your computer. Run it again later and it fetches only what's new or still
@@ -6,7 +8,7 @@ missing, so it can keep a growing collection up to date. Its **Photos** page bro
 when and where each photo was taken. It keeps your favorite photos, and plays photos taken a moment apart as a
 **flipbook**, like a film.
 
-![The Rover Image Scraper window in its default dark theme, after a download: the Download and Photos tabs at the top; the photo folder, API key, rovers and options on the left; library status, progress with the latest photo, Mars Vista usage and the activity log on the right](.github/screenshot.png)
+![The Red Dawn window in its default dark theme, after a download: the Download and Photos tabs at the top; the photo folder, API key, rovers and options on the left; library status, progress with the latest photo, Mars Vista usage and the activity log on the right](.github/screenshot.png)
 
 It's free and open source (see [License](#license)).
 
@@ -21,14 +23,18 @@ A *sol* is a day on Mars, counted from the day the rover landed. Photos are orga
 
 ## Download and run
 
-Get the app from the [latest release](https://github.com/cincottash/RoverImageScraper/releases/latest). It needs
+Get the app from the [latest release](https://github.com/cincottash/RedDawn/releases/latest). It needs
 no Python and installs nothing.
 
-- **Windows:** download **RoverImageScraper.exe** and double-click it. If Windows shows *"Windows protected your
-  PC"* (the program isn't code-signed), click *More info*, then *Run anyway*.
-- **Linux:** download **RoverImageScraper-x86_64.AppImage**, then `chmod +x RoverImageScraper-x86_64.AppImage`
-  and run it (or tick *Allow executing file as program* in its *Properties* and double-click it).
+- **Windows:** download **RedDawn.exe** and double-click it. If Windows shows *"Windows protected your PC"* (the
+  program isn't code-signed), click *More info*, then *Run anyway*.
+- **Linux:** download **RedDawn-x86_64.AppImage**, then `chmod +x RedDawn-x86_64.AppImage` and run it (or tick
+  *Allow executing file as program* in its *Properties* and double-click it).
 - **macOS:** run it from the source code (see *Running from the source code* below).
+
+Coming from **Rover Image Scraper** (version 1.6.10 or earlier)? Red Dawn is the same app under a new name. It
+finds your settings, favorites, flipbooks, scan results and saved API key by itself, and keeps using the same app
+data folder. You can delete the old `RoverImageScraper.exe`.
 
 ## First run
 
@@ -382,10 +388,11 @@ flipbooks in `favorites.json`) in its *app data folder*, never in your photo fol
 responding for half a second or more, `slow_moments.log` there notes when, for how long and what the app was doing
 (at most 256 KB), which helps find the cause; *Help > Open App Data Folder* opens it. The photo details grow
 with your library: roughly 200–250 MB once all of Curiosity's and Perseverance's photos have theirs. You choose
-the folder on first run; it can be on any drive. The suggested place is `%LOCALAPPDATA%\RoverImageScraper\` on Windows and
-`~/.local/share/RoverImageScraper/` on macOS and Linux. Which folder you chose is remembered for your user account
-(in the Windows registry under `HKCU\Software\RoverImageScraper`, or in `~/.config/RoverImageScraper/data_folder`
-on macOS and Linux), and the command line uses the same folder.
+the folder on first run; it can be on any drive. The suggested place is `%LOCALAPPDATA%\RedDawn\` on Windows and
+`~/.local/share/RedDawn/` on macOS and Linux. Which folder you chose is remembered for your user account
+(in the Windows registry under `HKCU\Software\RedDawn`, or in `~/.config/RedDawn/data_folder` on macOS and Linux),
+and the command line uses the same folder. A folder chosen while the app was called Rover Image Scraper (remembered
+under `RoverImageScraper`) is found and kept, wherever it is.
 
 To move it later, use *File > Settings > Change App Data Folder*: the files are copied (the originals are left
 where they were) and the app restarts.
@@ -451,8 +458,8 @@ Needed for the command line, and on macOS. You need **Python 3.10 or newer**
 Python environment in the project's `.venv` folder with the libraries the app needs:
 
 ```bat
-git clone https://github.com/cincottash/RoverImageScraper
-cd RoverImageScraper
+git clone https://github.com/cincottash/RedDawn
+cd RedDawn
 py -3 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 ```
@@ -472,13 +479,13 @@ picks a Python older than 3.10, name the version instead, such as `py -3.12` or 
 <summary><b>The standalone app, and building it yourself</b></summary>
 
 The desktop app is packaged with [PyInstaller](https://pyinstaller.org) into one file per system, attached to
-each [release](https://github.com/cincottash/RoverImageScraper/releases). Each carries its own private copy of
+each [release](https://github.com/cincottash/RedDawn/releases). Each carries its own private copy of
 Python and the libraries it needs, so it runs without Python and downloads nothing to start. The standalone app is
 the desktop app only; the command line runs from the source code.
 
-- **Windows: `RoverImageScraper.exe`** (about 45 MB). Each time it starts it unpacks itself into Windows'
+- **Windows: `RedDawn.exe`** (about 45 MB). Each time it starts it unpacks itself into Windows'
   temporary folder (about 90 MB); that copy is removed when it closes.
-- **Linux: `RoverImageScraper-x86_64.AppImage`** (an [AppImage](https://appimage.org), about 70 MB). Runs on
+- **Linux: `RedDawn-x86_64.AppImage`** (an [AppImage](https://appimage.org), about 70 MB). Runs on
   64-bit Intel/AMD Linux from about 2022 on: Ubuntu 22.04 or newer, Debian 12, Fedora 36 and similar. If it says
   FUSE is missing, install it (`sudo apt install libfuse2` on Ubuntu/Debian) or run it with
   `--appimage-extract-and-run`. The API key is kept in your desktop's keyring (GNOME Keyring or KWallet); without
@@ -548,7 +555,7 @@ Packaging: `packaging/build_exe.py` (Windows), `packaging/build_appimage.py` (Li
 
 Copyright (C) 2026 cincottash
 
-Rover Image Scraper is free software: you can redistribute it and/or modify it under the terms of the
+Red Dawn is free software: you can redistribute it and/or modify it under the terms of the
 [GNU General Public License version 3](LICENSE) (GPL-3.0). Anyone may use, copy, modify and share it; if you
 distribute a modified version, it must also be released under the GPL-3.0 with its source code.
 

@@ -1,4 +1,4 @@
-# Builds the desktop app for Windows (RoverImageScraper.exe) and Linux (RoverImageScraper-x86_64.AppImage).
+# Builds the desktop app for Windows (RedDawn.exe) and Linux (RedDawn-x86_64.AppImage).
 #
 # - Pull requests and manual runs: build both, check that each starts, and keep them as downloadable artifacts of
 #   the run for 14 days (nothing is published).
@@ -44,26 +44,26 @@ jobs:
         shell: pwsh
         run: |
           python packaging/build_exe.py --out build-output
-          $exe = Get-ChildItem build-output -Recurse -Filter RoverImageScraper.exe | Select-Object -First 1
-          if (-not $exe) { throw "RoverImageScraper.exe was not built" }
+          $exe = Get-ChildItem build-output -Recurse -Filter RedDawn.exe | Select-Object -First 1
+          if (-not $exe) { throw "RedDawn.exe was not built" }
           New-Item -ItemType Directory -Force dist | Out-Null
-          Copy-Item $exe.FullName dist/RoverImageScraper.exe
-          "Built dist/RoverImageScraper.exe ({0:N1} MB)" -f ($exe.Length / 1MB)
+          Copy-Item $exe.FullName dist/RedDawn.exe
+          "Built dist/RedDawn.exe ({0:N1} MB)" -f ($exe.Length / 1MB)
 
       - name: Check the .exe starts
         shell: pwsh
         run: |
           $env:QT_QPA_PLATFORM = "offscreen"
-          $p = Start-Process dist/RoverImageScraper.exe -PassThru
+          $p = Start-Process dist/RedDawn.exe -PassThru
           Start-Sleep -Seconds 15
-          if ($p.HasExited) { throw "RoverImageScraper.exe exited early with code $($p.ExitCode)" }
+          if ($p.HasExited) { throw "RedDawn.exe exited early with code $($p.ExitCode)" }
           Stop-Process -Id $p.Id -Force
-          "RoverImageScraper.exe started and kept running"
+          "RedDawn.exe started and kept running"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: RoverImageScraper-windows
-          path: dist/RoverImageScraper.exe
+          name: RedDawn-windows
+          path: dist/RedDawn.exe
           retention-days: 14
 
   linux:
@@ -106,7 +106,7 @@ jobs:
         run: |
           python packaging/build_appimage.py --out build-output --appimagetool "$PWD/appimagetool"
           mkdir -p dist
-          cp build-output/build-*/RoverImageScraper-x86_64.AppImage dist/
+          cp build-output/build-*/RedDawn-x86_64.AppImage dist/
           ls -l dist
 
       - name: Check the AppImage starts
@@ -114,17 +114,17 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           QT_QPA_PLATFORM: offscreen
         run: |
-          ./dist/RoverImageScraper-x86_64.AppImage &
+          ./dist/RedDawn-x86_64.AppImage &
           pid=$!
           sleep 20
           if ! kill -0 "$pid" 2>/dev/null; then wait "$pid"; echo "The AppImage exited early (code $?)"; exit 1; fi
           kill "$pid"
-          echo "RoverImageScraper-x86_64.AppImage started and kept running"
+          echo "RedDawn-x86_64.AppImage started and kept running"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: RoverImageScraper-linux
-          path: dist/RoverImageScraper-x86_64.AppImage
+          name: RedDawn-linux
+          path: dist/RedDawn-x86_64.AppImage
           retention-days: 14
 
   release:
@@ -185,4 +185,4 @@ jobs:
           ls -l dist
           # For a merge this also creates the tag on the merged commit (a tag made this way doesn't start
           # another run).
-          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"             --title "Rover Image Scraper $VERSION" --generate-notes             dist/RoverImageScraper.exe dist/RoverImageScraper-x86_64.AppImage
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"             --title "Red Dawn $VERSION" --generate-notes             dist/RedDawn.exe dist/RedDawn-x86_64.AppImage

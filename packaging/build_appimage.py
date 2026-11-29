@@ -11,7 +11,7 @@ If that Python doesn't have the app's libraries and PyInstaller, a build environ
 
 Each build goes into a new dated folder that ends up holding only the AppImage:
 
-  <out>/build-<date-time>/RoverImageScraper-x86_64.AppImage
+  <out>/build-<date-time>/RedDawn-x86_64.AppImage
 
 The AppImage runs on distributions at least as new as the one it was built on (the release build uses
 Ubuntu 22.04, so Ubuntu 22.04+, Debian 12+, Fedora 36+ and similar).
@@ -32,11 +32,11 @@ from build_exe import EXCLUDES, NAME, SRC  # noqa: E402  (shared with the Window
 from make_icon import write_png  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ICON_NAME = "rover-image-scraper"
+ICON_NAME = "red-dawn"
 
 DESKTOP_ENTRY = f"""[Desktop Entry]
 Type=Application
-Name=Rover Image Scraper
+Name=Red Dawn
 Comment=Download raw photos from NASA's Mars rovers
 Exec={NAME}
 Icon={ICON_NAME}
@@ -95,7 +95,7 @@ def build(out: str, appimagetool: str) -> str:
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description="Build RoverImageScraper-x86_64.AppImage (Linux).")
+    p = argparse.ArgumentParser(description="Build RedDawn-x86_64.AppImage (Linux).")
     p.add_argument("--out", required=True, help="folder for builds; each build gets a new subfolder (~60 MB)")
     p.add_argument("--appimagetool", default=shutil.which("appimagetool") or "appimagetool",
                    help="path to appimagetool (default: the one on the PATH)")
