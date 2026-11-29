@@ -51,8 +51,10 @@ not in a file. Keep it private: anyone with it can use your Mars Vista quota.
 4. Optionally click **Preview** for an estimate.
 5. Click **Start**. If Start is greyed out, the line beside it says what's missing.
 
-Each card can be folded with its *Hide* link, and **dragged by its title** to another place in its column (Activity
-above Progress, for example). The order is kept; *View > Reset View Options* puts it back.
+Each card can be folded with its *Hide* link, and **dragged** to another place in its column (Activity above
+Progress, for example): take it by its title or any empty part of it, and the other cards slide aside to make room.
+The order is kept; *View > Reset View Options* puts it back. Tick **Lock Cards** in the top bar to keep the cards
+where they are.
 
 ### Rovers and cameras
 
@@ -280,7 +282,7 @@ folder picker instead of the system's, because the system's can't be see-through
 *Reset Settings to Defaults* resets rovers, cameras, the sol range, parallel downloads, the download limit and
 the retry option. The photo folder, the API key, the app data folder, scan results and request counts are kept.
 View options have their own reset: *Reset View Options* puts units, speed averaging, the theme, the activity log,
-folded cards, the order of the cards, window opacity, the thumbnail size and the order of the sols list back to
+folded cards, the order of the cards, Lock Cards, window opacity, the thumbnail size and the order of the sols list back to
 their defaults. Favorites
 and flipbooks are never reset.
 

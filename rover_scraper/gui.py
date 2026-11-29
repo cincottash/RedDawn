@@ -19,12 +19,13 @@ import threading
 import time
 import traceback
 
-from PySide6.QtCore import QEvent, QObject, QPointF, QProcess, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QPoint, QPointF, QProcess, QPropertyAnimation, Qt, QTimer,
+                            QUrl, Signal)
 from PySide6.QtGui import (QActionGroup, QColor, QDesktopServices, QFont, QIcon, QIntValidator, QKeySequence,
                            QPalette)
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QGridLayout,
-                               QComboBox, QGraphicsOpacityEffect, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
+                               QComboBox, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
                                QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider,
                                QStackedWidget, QToolButton, QVBoxLayout, QWidget, QWidgetAction)
 
@@ -423,7 +424,7 @@ def apply_theme(app: QApplication, t: dict, only=None) -> None:
         QFrame#card QLabel, QFrame#card QCheckBox {{ background: transparent; }}
         QLabel#appTitle {{ font-size: 13pt; font-weight: 600; }}
         QLabel#cardTitle {{ color: {t['muted']}; font-size: 8.5pt; font-weight: 700; letter-spacing: 0.6px; }}
-        QFrame#dropLine {{ background: {t['accent']}; border: none; border-radius: 1px; }}
+        QFrame#dropSpot {{ background: transparent; border: 2px dashed {t['accent']}; border-radius: 8px; }}
         QLabel#muted {{ color: {t['muted']}; }}
         QLabel#big {{ font-size: 11pt; font-weight: 600; }}
         QLabel#value {{ font-weight: 600; }}
@@ -862,9 +863,14 @@ class PopupOpacity(QObject):
         return False
 
 
+SLIDE_MS = 150                     # how long a card takes to slide aside (or into its new place)
+
+
 class CardMover(QObject):
-    """Drag a card of the Download page by its title row to another place in its own column. A line shows where
-    it will go; letting go outside the column puts it back. moved(column) follows a move."""
+    """Drag a card of the Download page by its title row to another place in its own column. While it's dragged, a
+    see-through copy follows the pointer, an outlined empty spot shows where it will land, and the other cards
+    slide aside to make room. Letting go puts it in the spot; outside the column, everything slides back.
+    moved(column) follows a move."""
 
     moved = Signal(str)
 
@@ -874,11 +880,29 @@ class CardMover(QObject):
         self.cards: dict[QFrame, tuple[str, QHBoxLayout]] = {}               # card -> (column, title row)
         self.press: tuple[QFrame, QPointF] | None = None
         self.dragging: QFrame | None = None
-        self.target: int | None = None
-        self.line = QFrame()
-        self.line.setObjectName("dropLine")
-        self.line.setFixedHeight(3)
-        self.line.hide()
+        self.locked = False                # Lock Cards: no card can be dragged
+        self.origin = 0                    # the dragged card's place when the drag began
+        self.target: int | None = None     # where it lands if let go now (None: outside the column: its origin)
+        self.grab_offset = QPoint()        # where in the card it was picked up
+        self.ghost: QLabel | None = None   # the see-through copy under the pointer
+        self.spot = QFrame()               # the empty outline in the column, where the card will land
+        self.spot.setObjectName("dropSpot")
+        self.spot.hide()
+        # Once the drag has begun the card is hidden, and on a real desktop a hidden widget stops getting the mouse:
+        # the moves and the release went to whatever was under the pointer, so the card could never be let go
+        # (the user, 2026-11-28). The outline, shown for the whole drag, takes the mouse instead.
+        self.spot.installEventFilter(self)
+        self.spot.setMouseTracking(True)        # moves without the button too: they show a release was missed
+        self.slides: dict[QWidget, QPropertyAnimation] = {}
+        # A mouse can report its position a thousand times a second. Only the newest position is kept, and it's
+        # handled at most about 60 times a second: at once when 16 ms have passed since the last one, otherwise by
+        # the timer (which Windows delays while the mouse keeps moving, so it's only the fallback).
+        self.pending: QPointF | None = None
+        self.last_handled = 0.0
+        self.move_timer = QTimer(self)
+        self.move_timer.setSingleShot(True)
+        self.move_timer.setInterval(16)
+        self.move_timer.timeout.connect(self._handle_pending)
 
     def add_column(self, name: str, layout: QVBoxLayout, widget: QWidget, area: QWidget) -> None:
         self.columns[name] = (layout, widget, area)
@@ -886,104 +910,239 @@ class CardMover(QObject):
     def add_card(self, column: str, frame: QFrame, head: QHBoxLayout) -> None:
         self.cards[frame] = (column, head)
         frame.installEventFilter(self)
-        for i in range(head.count()):
-            w = head.itemAt(i).widget()
-            if isinstance(w, QLabel):
+        self._show_draggable(frame)
+
+    def _titles_of(self, frame: QFrame) -> list[QLabel]:
+        head = self.cards[frame][1]
+        return [w for w in (head.itemAt(i).widget() for i in range(head.count())) if isinstance(w, QLabel)]
+
+    def _show_draggable(self, frame: QFrame) -> None:
+        """The title shows an open hand and says the card can be dragged, unless the cards are locked."""
+        for w in self._titles_of(frame):
+            if self.locked:
+                w.unsetCursor()
+                w.setToolTip("")
+            else:
                 w.setCursor(Qt.CursorShape.OpenHandCursor)
-                w.setToolTip("Drag to move this card up or down")
+                w.setToolTip("Drag to move this card up or down (from its title or any empty part of it)")
+
+    def set_locked(self, locked: bool) -> None:
+        """Lock Cards: no card can be dragged (one being dragged is still let go as usual)."""
+        self.locked = locked
+        for frame in self.cards:
+            self._show_draggable(frame)
 
     def column_cards(self, column: str) -> list[QFrame]:
         layout = self.columns[column][0]
         items = [layout.itemAt(i).widget() for i in range(layout.count())]
         return [w for w in items if w in self.cards]
 
-    def _in_head(self, frame: QFrame, global_pos: QPointF) -> bool:
-        head = self.cards[frame][1]
-        r = head.geometry().adjusted(-8, -8, 8, 4)                 # the row, and the card's margin around it
-        return r.contains(frame.mapFromGlobal(global_pos.toPoint()))
-
     def eventFilter(self, obj, event) -> bool:
+        t = event.type()
+        if obj is self.spot:                                # during the drag: the outline has the mouse
+            if self.press is None or self.dragging is None:
+                return False
+            if t == QEvent.Type.MouseMove:
+                if not event.buttons() & Qt.MouseButton.LeftButton:     # the release was missed: let go here
+                    self._release(event.globalPosition())
+                else:
+                    self._moved(event.globalPosition())
+                return True
+            if t == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
+                self._release(event.globalPosition())
+                return True
+            return t in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick)
         if obj not in self.cards:
             return False
-        t = event.type()
         if t == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
-            if self._in_head(obj, event.globalPosition()):
+            # Any press that reaches the card: its title, its empty space or plain text. Buttons, fields, check
+            # boxes and the activity log keep their own presses, so they never get here.
+            if not self.locked and self.dragging is None:
                 self.press = (obj, event.globalPosition())
                 return True
         elif t == QEvent.Type.MouseMove and self.press is not None and self.press[0] is obj:
-            if self.dragging is None:
-                if (event.globalPosition() - self.press[1]).manhattanLength() < QApplication.startDragDistance():
-                    return True
-                self._start(obj)
-            self._track(event.globalPosition())
+            self._moved(event.globalPosition())
             return True
         elif t == QEvent.Type.MouseButtonRelease and self.press is not None and self.press[0] is obj:
-            self.press = None
-            if self.dragging is not None:
-                self._finish(event.globalPosition())
+            self._release(event.globalPosition())
             return True
         return False
 
-    def _start(self, frame: QFrame) -> None:
-        self.dragging = frame
-        effect = QGraphicsOpacityEffect(frame)
-        effect.setOpacity(0.45)
-        frame.setGraphicsEffect(effect)
-        QApplication.setOverrideCursor(Qt.CursorShape.ClosedHandCursor)
-        self.line.setParent(self.columns[self.cards[frame][0]][1])
+    def _moved(self, pos: QPointF) -> None:
+        self.pending = pos                                  # only the newest one counts
+        if time.perf_counter() - self.last_handled >= 0.016:
+            self.move_timer.stop()
+            self._handle_pending()
+        elif not self.move_timer.isActive():
+            self.move_timer.start()
 
-    def drop_index(self, column: str, global_pos: QPointF) -> int | None:
-        """Where a card let go here goes, among the column's cards (None: outside the column)."""
-        _layout, widget, area = self.columns[column]
-        if not area.rect().contains(area.mapFromGlobal(global_pos.toPoint())):
-            return None
-        y = widget.mapFromGlobal(global_pos.toPoint()).y()
-        cards = self.column_cards(column)
-        shown = [c for c in cards if c.isVisible()]
-        for c in shown:
-            if y < c.geometry().center().y():
-                return cards.index(c)
-        return cards.index(shown[-1]) + 1 if shown else len(cards)
+    def _release(self, pos: QPointF) -> None:
+        self.move_timer.stop()
+        self.pending = pos
+        self._handle_pending()                              # a quick drag may not have started yet
+        self.press = None
+        if self.dragging is not None:
+            self._finish(pos)
+
+    def _handle_pending(self) -> None:
+        pos, self.pending = self.pending, None
+        if pos is None or self.press is None:
+            return
+        self.last_handled = time.perf_counter()
+        if self.dragging is None:
+            if (pos - self.press[1]).manhattanLength() < QApplication.startDragDistance():
+                return
+            self._start(self.press[0], self.press[1])
+        self._track(pos)
+
+    def _start(self, frame: QFrame, press_global: QPointF) -> None:
+        """The card leaves its column for the pointer: a see-through copy follows the pointer, and an empty
+        outline of the same size takes its place."""
+        column = self.cards[frame][0]
+        layout, widget, _area = self.columns[column]
+        self.dragging = frame
+        self.origin = self.column_cards(column).index(frame)
+        self.target = self.origin
+        self.grab_offset = frame.mapFromGlobal(press_global.toPoint())
+        # The copy is drawn see-through once, into a picture: an opacity effect would redraw it, and whatever it
+        # covers, through the effect at every move.
+        shot = frame.grab()
+        pix = QPixmap(shot.size())
+        pix.setDevicePixelRatio(shot.devicePixelRatio())
+        pix.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pix)
+        painter.setOpacity(0.8)
+        painter.drawPixmap(0, 0, shot)
+        painter.end()
+        ghost = QLabel(frame.window())
+        ghost.setPixmap(pix)
+        ghost.setFixedSize(frame.size())
+        ghost.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.ghost = ghost
+        at = layout.indexOf(frame)
+        stretch = layout.stretch(at)
+        self.spot.setParent(widget)
+        self.spot.setFixedHeight(frame.height())
+        layout.removeWidget(frame)
+        layout.insertWidget(at, self.spot, stretch)
+        self.spot.show()
+        self.spot.grabMouse()                   # before the card hides: from now on every move and the release
+        frame.hide()                            # come to the outline, wherever the pointer is
+        layout.activate()
+        ghost.show()
+        ghost.raise_()
+        QApplication.setOverrideCursor(Qt.CursorShape.ClosedHandCursor)
+
+    def _slot(self, column: str, y: int) -> int:
+        """The place among the other cards for a card let go at height y of the column: before the first card
+        whose middle is below y (where the layout puts that card, not where it is in the middle of sliding)."""
+        layout = self.columns[column][0]
+        others = self.column_cards(column)
+        for i, c in enumerate(others):
+            shown = c.isVisible() or c in self.slides               # a sliding card is hidden behind its picture
+            if shown and y < layout.itemAt(layout.indexOf(c)).geometry().center().y():
+                return i
+        return len(others)
 
     def _track(self, global_pos: QPointF) -> None:
+        g = global_pos.toPoint()
+        self.ghost.move(self.ghost.parentWidget().mapFromGlobal(g) - self.grab_offset)
         column = self.cards[self.dragging][0]
-        self.target = self.drop_index(column, global_pos)
-        if self.target is None:
-            self.line.hide()
+        _layout, widget, area = self.columns[column]
+        inside = area.rect().contains(area.mapFromGlobal(g))
+        self.target = self._slot(column, widget.mapFromGlobal(g).y()) if inside else None
+        self._put_spot(column, self.origin if self.target is None else self.target)
+
+    def _put_spot(self, column: str, index: int) -> None:
+        """Move the empty outline to this place; the cards it passes slide up or down to make room."""
+        layout = self.columns[column][0]
+        at = layout.indexOf(self.spot)
+        if at == index:                                 # the cards come first in the column's layout
             return
-        cards = self.column_cards(column)
-        before = cards[self.target - 1] if self.target > 0 else None
-        after = cards[self.target] if self.target < len(cards) else None
-        ref = after or before
-        if before is not None and after is not None:
-            y = (before.geometry().bottom() + after.geometry().top()) // 2
-        elif after is not None:
-            y = after.geometry().top() - 6
-        else:
-            y = before.geometry().bottom() + 6
-        # Kept inside the column: its first card starts at the very top (and Activity may reach the bottom), so a
-        # line above the first card or below the last one was drawn outside it, out of sight.
-        height = self.columns[column][1].height()
-        y = min(max(y, 1), height - 2)
-        self.line.setGeometry(ref.geometry().left(), y - 1, ref.geometry().width(), 3)
-        self.line.show()
-        self.line.raise_()
+        before = {c: self._shown_at(c) for c in self.column_cards(column)}
+        stretch = layout.stretch(at)
+        layout.removeWidget(self.spot)
+        layout.insertWidget(index, self.spot, stretch)
+        layout.activate()                               # every card gets its new place at once ...
+        for c, was in before.items():
+            now = layout.itemAt(layout.indexOf(c)).geometry().topLeft()
+            if now != was:
+                self._slide(c, was, now)                # ... and is slid there from where it was
+
+    def _shown_at(self, card: QWidget) -> QPoint:
+        """Where a card shows: its picture's place while it slides, otherwise its own."""
+        running = self.slides.get(card)
+        return running[1].pos() if running is not None else card.pos()
+
+    def _slide(self, card: QWidget, start: QPoint, end: QPoint) -> None:
+        """Slide a picture of the card from start to end; the card itself waits at end, hidden (its room kept), and
+        shows again when the picture arrives. Moving the live card would draw everything in it (tables, the
+        activity log, styled text) again at every step of the slide."""
+        running = self.slides.get(card)
+        if running is not None:                             # already sliding: its picture turns to the new place
+            anim, stand_in, _policy = running
+            anim.stop()
+            anim.setStartValue(stand_in.pos())
+            anim.setEndValue(end)
+            anim.start()
+            return
+        pix = card.grab()
+        stand_in = QLabel(card.parentWidget())
+        stand_in.setPixmap(pix)
+        stand_in.setFixedSize(card.size())
+        stand_in.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        stand_in.move(start)
+        stand_in.show()
+        stand_in.raise_()
+        policy = card.sizePolicy()
+        keep = QSizePolicy(policy)
+        keep.setRetainSizeWhenHidden(True)                  # hidden, it keeps its room in the column
+        card.setSizePolicy(keep)
+        card.hide()
+        anim = QPropertyAnimation(stand_in, b"pos", self)
+        anim.setDuration(SLIDE_MS)
+        anim.setEasingCurve(QEasingCurve.Type.OutCubic)
+        anim.setStartValue(start)
+        anim.setEndValue(end)
+        anim.finished.connect(lambda c=card: self._end_slide(c))
+        self.slides[card] = (anim, stand_in, policy)
+        anim.start()
+
+    def _end_slide(self, card: QWidget) -> None:
+        running = self.slides.pop(card, None)
+        if running is None:
+            return
+        anim, stand_in, policy = running
+        anim.stop()
+        card.setSizePolicy(policy)
+        card.show()
+        stand_in.hide()
+        stand_in.deleteLater()
 
     def _finish(self, global_pos: QPointF) -> None:
+        """Let go: the card takes the outline's place (its origin when let go outside the column), sliding there
+        from where its copy was."""
         self._track(global_pos)
         frame, self.dragging = self.dragging, None
-        target, self.target = self.target, None
-        frame.setGraphicsEffect(None)
-        QApplication.restoreOverrideCursor()
-        self.line.hide()
-        if target is None:                              # let go outside the column: it stays where it was
-            return
+        self.target = None
         column = self.cards[frame][0]
-        cards = self.column_cards(column)
-        old = cards.index(frame)
-        new = target - 1 if target > old else target
-        if new != old:
-            self.move(column, frame, new)
+        layout, widget, _area = self.columns[column]
+        at = layout.indexOf(self.spot)
+        stretch = layout.stretch(at)
+        from_here = widget.mapFromGlobal(self.ghost.mapToGlobal(QPoint(0, 0)))
+        self.spot.releaseMouse()
+        layout.removeWidget(self.spot)
+        self.spot.hide()
+        layout.insertWidget(at, frame, stretch)
+        frame.show()
+        layout.activate()
+        self._slide(frame, from_here, layout.itemAt(at).geometry().topLeft())
+        self.ghost.hide()
+        self.ghost.deleteLater()
+        self.ghost = None
+        QApplication.restoreOverrideCursor()
+        if at != self.origin:
+            self.moved.emit(column)
 
     def move(self, column: str, frame: QFrame, index: int) -> None:
         """Put a card at this place among its column's cards (the cards come first in the column's layout)."""
@@ -1124,6 +1283,11 @@ class MainWindow(QMainWindow):
             self.page_buttons[name] = b
             hl.addWidget(b)
         hl.addStretch()
+        # Lock Cards: in plain sight (not in a menu), for the Download page's cards (the user, 2026-11-28)
+        self.lock_cards_box = QCheckBox("Lock Cards")
+        self.lock_cards_box.setToolTip("Keep the cards where they are: dragging them does nothing while this is on")
+        hl.addWidget(self.lock_cards_box)
+        hl.addSpacing(16)
         self.pill = label("● Mars Vista: not connected", "pill")
         self.pill.setProperty("tone", "idle")
         hl.addWidget(self.pill)
@@ -1194,6 +1358,7 @@ class MainWindow(QMainWindow):
         for frame in self.right_cards + [self.activity_card]:
             self.card_mover.add_card("right", frame, self.card_heads[card_title(frame)])
         self.card_mover.moved.connect(self._card_moved)
+        self.lock_cards_box.toggled.connect(self._lock_cards)
 
         bottom = QFrame()
         bottom.setObjectName("bottomBar")
@@ -1621,6 +1786,16 @@ class MainWindow(QMainWindow):
         for column in ("left", "right"):
             self.card_mover.apply_order(column, list(self.settings.card_order.get(column, [])))
         self._update_right_stretch()
+        locked = bool(self.settings.cards_locked)
+        self.lock_cards_box.blockSignals(True)
+        self.lock_cards_box.setChecked(locked)
+        self.lock_cards_box.blockSignals(False)
+        self.card_mover.set_locked(locked)
+
+    def _lock_cards(self, locked: bool) -> None:
+        self.settings.cards_locked = locked
+        self.card_mover.set_locked(locked)
+        self._save_settings()
 
     def _set_card_open(self, name: str, open_: bool, save: bool = True) -> None:
         frame, body, toggle = self.foldable[name]
@@ -2098,6 +2273,7 @@ class MainWindow(QMainWindow):
         self.page_name = name
         page = self.photos_page if name == "Photos" else self.download_page
         self.pages.setCurrentWidget(page)
+        self.lock_cards_box.setVisible(name != "Photos")       # the cards are on the Download page
         for n, b in self.page_buttons.items():
             b.setChecked(n == name)
         for n, act in self.page_actions.items():
@@ -2443,7 +2619,7 @@ class MainWindow(QMainWindow):
 
     # View menu choices, and the download options in the left column (File > Settings > Reset Settings to Defaults).
     VIEW_FIELDS = ("data_unit", "speed_unit", "speed_window", "theme", "show_log", "collapsed_cards",
-                   "window_opacity", "photo_thumb_size", "photo_sol_sort", "card_order")
+                   "window_opacity", "photo_thumb_size", "photo_sol_sort", "card_order", "cards_locked")
     OPTION_FIELDS = ("rovers", "excluded_cameras", "check_existing", "sol_from", "sol_to", "workers", "limit_on",
                      "limit_files", "limit_period")
 
@@ -2451,7 +2627,8 @@ class MainWindow(QMainWindow):
         answer = QMessageBox.question(
             self, "Reset View Options?",
             "Put data and speed units, speed averaging, theme, the activity log, folded cards, the order of the "
-            "cards, window opacity, the thumbnail size and the order of the sols list back to their defaults?")
+            "cards, Lock Cards, window opacity, the thumbnail size and the order of the sols list back to their "
+            "defaults?")
         if answer != QMessageBox.StandardButton.Yes:
             return
         defaults = Settings()
@@ -3430,6 +3607,8 @@ class MainWindow(QMainWindow):
             self.cancel.set()
             if self.worker:
                 self.worker.join(timeout=30)
+        if getattr(self, "slow_moments", None) is not None:    # closing can take a moment: not a freeze
+            self.slow_moments.stop()
         self._save_settings()
         self.tracker.save()
         self.photos_page.shutdown()

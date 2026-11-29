@@ -42,6 +42,7 @@ class Settings:
     # Download page: the cards' order in each column, by title (empty: the built-in order; cards not listed,
     # such as ones added in a later version, go where they're built)
     card_order: dict[str, list[str]] = field(default_factory=dict)
+    cards_locked: bool = False           # Lock Cards (top bar): the cards can't be dragged
     # Export Flipbook: the last choices and folder
     export_format: str = "gif"           # gif | webp
     export_size: int = 720               # longest side in pixels; 0: the photos' own size
