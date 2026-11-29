@@ -2250,7 +2250,7 @@ class MainWindow(QMainWindow):
         site.triggered.connect(lambda: QDesktopServices.openUrl(QUrl("https://marsvista.dev")))
         help_m.addAction("Open App Data Folder").triggered.connect(self._open_settings_folder)
         help_m.addAction("Report a Problem").triggered.connect(lambda: QDesktopServices.openUrl(
-            QUrl("https://github.com/cincottash/RoverImageScraper/issues")))
+            QUrl("https://github.com/cincottash/RedDawn/issues")))
         help_m.addSeparator()
         about = help_m.addAction("About Red Dawn")
         about.triggered.connect(self._about)
@@ -2753,8 +2753,8 @@ class MainWindow(QMainWindow):
                           'Photos: NASA/JPL-Caltech. Data: <a href="https://marsvista.dev">Mars Vista</a>.<br><br>'
                           'Copyright © 2026 cincottash. Free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General '
                           'Public License v3</a>. Source: '
-                          '<a href="https://github.com/cincottash/RoverImageScraper">github.com/cincottash/'
-                          'RoverImageScraper</a>.')
+                          '<a href="https://github.com/cincottash/RedDawn">github.com/cincottash/'
+                          'RedDawn</a>.')
 
     def _stop(self) -> None:
         if self.mode == "idle" and self.checkpoint:     # stopping a paused download: forget where it was

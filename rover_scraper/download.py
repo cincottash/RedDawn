@@ -92,7 +92,7 @@ def head_size(session: requests.Session, url: str, timeout: float = 60, retries:
     return None
 
 
-USER_AGENT = "RedDawn/1.0 (+https://github.com/cincottash/RoverImageScraper)"
+USER_AGENT = "RedDawn/1.0 (+https://github.com/cincottash/RedDawn)"
 
 
 def make_session(pool_size: int) -> requests.Session:

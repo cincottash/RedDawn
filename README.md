@@ -23,7 +23,7 @@ A *sol* is a day on Mars, counted from the day the rover landed. Photos are orga
 
 ## Download and run
 
-Get the app from the [latest release](https://github.com/cincottash/RoverImageScraper/releases/latest). It needs
+Get the app from the [latest release](https://github.com/cincottash/RedDawn/releases/latest). It needs
 no Python and installs nothing.
 
 - **Windows:** download **RedDawn.exe** and double-click it. If Windows shows *"Windows protected your PC"* (the
@@ -458,8 +458,8 @@ Needed for the command line, and on macOS. You need **Python 3.10 or newer**
 Python environment in the project's `.venv` folder with the libraries the app needs:
 
 ```bat
-git clone https://github.com/cincottash/RoverImageScraper
-cd RoverImageScraper
+git clone https://github.com/cincottash/RedDawn
+cd RedDawn
 py -3 -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 ```
@@ -479,7 +479,7 @@ picks a Python older than 3.10, name the version instead, such as `py -3.12` or 
 <summary><b>The standalone app, and building it yourself</b></summary>
 
 The desktop app is packaged with [PyInstaller](https://pyinstaller.org) into one file per system, attached to
-each [release](https://github.com/cincottash/RoverImageScraper/releases). Each carries its own private copy of
+each [release](https://github.com/cincottash/RedDawn/releases). Each carries its own private copy of
 Python and the libraries it needs, so it runs without Python and downloads nothing to start. The standalone app is
 the desktop app only; the command line runs from the source code.
 
