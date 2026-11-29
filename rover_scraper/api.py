@@ -51,7 +51,8 @@ class SolSummary:
     cameras: tuple[str, ...]
 
 
-KEYRING_SERVICE = "RoverImageScraper"
+KEYRING_SERVICE = "RedDawn"
+OLD_KEYRING_SERVICE = "RoverImageScraper"     # the app's earlier name (Rover Image Scraper)
 KEYRING_USER = "marsvista-api-key"
 
 
@@ -74,10 +75,12 @@ def load_api_key() -> str:
 
 
 def load_saved_api_key() -> str | None:
-    """The key saved by the GUI in the system credential store (Windows Credential Manager), if any."""
+    """The key saved by the GUI in the system credential store (Windows Credential Manager), if any. A key saved
+    under the app's earlier name counts too, until one is saved under the new name (only read here)."""
     try:
         import keyring
-        return keyring.get_password(KEYRING_SERVICE, KEYRING_USER)
+        return (keyring.get_password(KEYRING_SERVICE, KEYRING_USER)
+                or keyring.get_password(OLD_KEYRING_SERVICE, KEYRING_USER))
     except Exception:  # noqa: BLE001 - keyring not installed or no backend: treat as not saved
         return None
 
@@ -86,9 +89,10 @@ def save_api_key(key: str) -> None:
     import keyring
     if key:
         keyring.set_password(KEYRING_SERVICE, KEYRING_USER, key)
-    else:
+        return
+    for service in (KEYRING_SERVICE, OLD_KEYRING_SERVICE):     # a cleared key must not come back from the old name
         try:
-            keyring.delete_password(KEYRING_SERVICE, KEYRING_USER)
+            keyring.delete_password(service, KEYRING_USER)
         except Exception:  # noqa: BLE001 - nothing saved
             pass
 

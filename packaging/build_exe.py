@@ -3,7 +3,7 @@
 The .exe carries its own private copy of Python and the libraries, so it runs on a computer without Python and
 downloads nothing to start. Each build goes into a new dated folder, so earlier builds are never overwritten:
 
-  <out>/build-<date-time>/RoverImageScraper.exe
+  <out>/build-<date-time>/RedDawn.exe
 
 PyInstaller's scratch files are kept in a temporary folder inside <out> that is removed when the build ends, so
 the build folder holds only the .exe.
@@ -26,7 +26,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "rover_scraper")
-NAME = "RoverImageScraper"
+NAME = "RedDawn"
 
 # Not used by the app; leaving them out keeps the .exe small.
 EXCLUDES = ["tkinter", "unittest", "pydoc", "doctest", "pytest", "pyflakes", "setuptools", "pip"]
@@ -54,7 +54,7 @@ def build(out: str) -> str:
 
 
 def main() -> int:
-    p = argparse.ArgumentParser(description="Build RoverImageScraper.exe.")
+    p = argparse.ArgumentParser(description="Build RedDawn.exe.")
     p.add_argument("--out", required=True, help="folder for builds; each build gets a new subfolder (~40 MB)")
     args = p.parse_args()
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

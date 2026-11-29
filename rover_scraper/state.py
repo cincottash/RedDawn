@@ -16,50 +16,62 @@ PERMANENT_STATUSES = {403, 404, 410}
 
 # ---- where the app keeps its own files (settings, scan results, request counts, refused photos) -------------
 # The user picks this folder on first run. The choice itself has to be stored somewhere the app can find before
-# it opens any file: on Windows the registry under the current user (HKCU\Software\RoverImageScraper, value
-# DataFolder); on Linux and macOS a one-line file, ~/.config/RoverImageScraper/data_folder.
+# it opens any file: on Windows the registry under the current user (HKCU\Software\RedDawn, value DataFolder);
+# on Linux and macOS a one-line file, ~/.config/RedDawn/data_folder.
+# The app was called Rover Image Scraper up to version 1.6.10: a choice saved under that name (RoverImageScraper)
+# is still found (and used until the user saves a new choice). The folder itself stays where it is: nothing is
+# moved or copied.
 
 APP_DATA_FILES = ("settings.json", "scans.json", "requests.json", "unavailable.json", "photo_details.db",
                   "favorites.json")
-_REG_KEY, _REG_VALUE = r"Software\RoverImageScraper", "DataFolder"
+APP_DIR_NAME = "RedDawn"
+OLD_APP_DIR_NAME = "RoverImageScraper"
+_REG_VALUE = "DataFolder"
 
 
 def standard_state_dir() -> str:
-    """The suggested folder: %LOCALAPPDATA%\\RoverImageScraper on Windows, ~/.local/share/RoverImageScraper
-    elsewhere (or $XDG_DATA_HOME/RoverImageScraper)."""
+    """The suggested folder: %LOCALAPPDATA%\\RedDawn on Windows, ~/.local/share/RedDawn elsewhere (or
+    $XDG_DATA_HOME/RedDawn)."""
     if os.name == "nt":
         base = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
     else:
         base = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
-    return os.path.join(base, "RoverImageScraper")
+    return os.path.join(base, APP_DIR_NAME)
 
 
-def _choice_file() -> str:
+def _choice_file(name: str = APP_DIR_NAME) -> str:
     """Linux/macOS: where the chosen data folder is written ($XDG_CONFIG_HOME or ~/.config)."""
     base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
-    return os.path.join(base, "RoverImageScraper", "data_folder")
+    return os.path.join(base, name, "data_folder")
 
 
-def chosen_state_dir() -> str | None:
-    """The folder the user chose at first-run setup, or None if setup hasn't been done."""
+def _read_choice(name: str) -> str | None:
     if os.name != "nt":
         try:
-            with open(_choice_file(), encoding="utf-8") as f:
+            with open(_choice_file(name), encoding="utf-8") as f:
                 return f.read().strip() or None
         except OSError:
             return None
     try:
         import winreg
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _REG_KEY) as k:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Software\\" + name) as k:
             value = winreg.QueryValueEx(k, _REG_VALUE)[0]
         return value or None
     except OSError:
         return None
 
 
+def chosen_state_dir() -> str | None:
+    """The folder the user chose at first-run setup, or None if setup hasn't been done. A choice saved by the app
+    under its old name counts too, until a new choice is saved under the new name. Only read here, never
+    written: this runs as the app starts (and in tests)."""
+    value = _read_choice(APP_DIR_NAME)
+    return value if value is not None else _read_choice(OLD_APP_DIR_NAME)
+
+
 def save_state_dir(path: str) -> None:
     """Remember the user's choice of app data folder (Windows registry for the current user; elsewhere a one-line
-    file in ~/.config/RoverImageScraper)."""
+    file in ~/.config/RedDawn)."""
     if os.name != "nt":
         target = _choice_file()
         os.makedirs(os.path.dirname(target), exist_ok=True)
@@ -68,7 +80,7 @@ def save_state_dir(path: str) -> None:
         os.replace(target + ".part", target)
         return
     import winreg
-    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, _REG_KEY) as k:
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, "Software\\" + APP_DIR_NAME) as k:
         winreg.SetValueEx(k, _REG_VALUE, 0, winreg.REG_SZ, path)
 
 
@@ -86,7 +98,7 @@ def session_state_dir() -> str:
     """A temporary app data folder for this run only, deleted when the program exits."""
     global _session_dir
     if _session_dir is None:
-        _session_dir = tempfile.mkdtemp(prefix="RoverImageScraper-session-")
+        _session_dir = tempfile.mkdtemp(prefix="RedDawn-session-")
         atexit.register(shutil.rmtree, _session_dir, True)
     return _session_dir
 
