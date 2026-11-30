@@ -27,7 +27,8 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QFrame
                                QWidget)
 
 from favorites import FavoritesStore, Flipbook, fav_key
-from flipbook import FlipbookBar, FlipbookPlayer
+from flipbook import FlipbookBar, FlipbookPlayer, speed_text
+from language import T, short_date
 from photo_library import (PhotoFile, camera_name, cameras_in, earth_date, find_photos, photo_from_path, photos_in,
                            rovers_in, sol_photo_count, sols_in)
 
@@ -37,8 +38,7 @@ STAR_COLOR = "#f5c542"             # the favorite star on thumbnails (on a dark 
 NEWEST_MAX = 2000                  # photos kept in "Newest Downloads"
 
 
-def count_text(n: int, word: str) -> str:
-    return f"{n:,} {word}" + ("" if n == 1 else "s")
+from language import count_text  # noqa: E402  ("1 sol", "2 sols", in the language in use)
 
 
 class SortItem(QTreeWidgetItem):
@@ -82,7 +82,12 @@ def fmt_file_size(n: int) -> str:
 
 
 def fmt_date(d) -> str:
-    return d.strftime("%d %b %Y").lstrip("0")
+    return short_date(d.day, d.month, d.year)
+
+
+def folder_title(p) -> str:
+    """A camera folder's name for people: "Curiosity · Sol 4,380 · Mast Camera, Left" (a flipbook's name)."""
+    return f"{p.rover} · " + T("Sol {sol}").format(sol=f"{p.sol:,}") + f" · {camera_name(p.camera)}"
 
 
 def show_in_folder(path: str) -> None:
@@ -408,7 +413,7 @@ class PhotoGridModel(QAbstractListModel):
             self.loader.request(("thumb", p.path, self.size), p.path, self.size)
             return self.blank
         if role == Qt.ItemDataRole.ToolTipRole:
-            return f"{p.rover} · sol {p.sol} · {camera_name(p.camera)} · {p.name}"
+            return f"{p.rover} · " + T("sol {sol}").format(sol=p.sol) + f" · {camera_name(p.camera)} · {p.name}"
         if role == self.PhotoRole:
             return p
         return None
@@ -744,19 +749,19 @@ class PhotosPage(QWidget):
         body.setSpacing(16)
 
         # Browse: rover, Go To Sol, the sols and their cameras
-        browse, bl = _card("Browse")
+        browse, bl = _card(T("Browse"))
         browse.setFixedWidth(250)
         row = QHBoxLayout()
-        row.addWidget(_label("Rover"))
+        row.addWidget(_label(T("Rover")))
         self.rover_box = QComboBox()
         self.rover_box.currentIndexChanged.connect(lambda _i: self._rover_chosen())
         row.addWidget(self.rover_box, 1)
         bl.addLayout(row)
         row = QHBoxLayout()
-        row.addWidget(_label("Go To Sol"))
+        row.addWidget(_label(T("Go To Sol")))
         self.goto = QLineEdit()
         self.goto.setValidator(QIntValidator(0, 100000))
-        self.goto.setPlaceholderText("Number")
+        self.goto.setPlaceholderText(T("Number"))
         self.goto.returnPressed.connect(self._go_to_sol)
         self.goto.textEdited.connect(lambda _t: self.goto_timer.start())     # read it ahead while typing
         row.addWidget(self.goto, 1)
@@ -766,7 +771,7 @@ class PhotosPage(QWidget):
         tabs.setSpacing(4)
         self.browse_buttons: dict[str, QPushButton] = {}
         for name in self.BROWSE_TABS:
-            b = QPushButton(name)
+            b = QPushButton(T(name))               # the name stays the tab's key; the button shows it translated
             b.setObjectName("browseTab")
             b.setCheckable(True)
             b.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -774,11 +779,12 @@ class PhotosPage(QWidget):
             tabs.addWidget(b, 1)                       # the three share the card's width
             self.browse_buttons[name] = b
         bl.addLayout(tabs)
+        self.browse_card, self.browse_tabs = browse, tabs
         self.browse_stack = QStackedWidget()
         self.tree = QTreeWidget()
         self.tree.setObjectName("solTree")
         self.tree.setColumnCount(2)
-        self.tree.setHeaderLabels(["Sol", "Photos"])
+        self.tree.setHeaderLabels([T("Sol"), T("Photos")])
         self.tree.headerItem().setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.tree.header().setStretchLastSection(False)
         self.tree.header().setSectionResizeMode(0, self.tree.header().ResizeMode.Stretch)
@@ -807,9 +813,9 @@ class PhotosPage(QWidget):
         # Thumbnails, or one photo at full size
         middle, ml = _card()
         head = QHBoxLayout()
-        self.grid_title = _label("", "value")
+        self.grid_title = _label("", "value", wrap=True)     # a second line when a long title doesn't fit
         head.addWidget(self.grid_title, 1)
-        self.size_label = _label("Thumbnail Size", "rowHead")
+        self.size_label = _label(T("Thumbnail Size"), "rowHead")
         head.addWidget(self.size_label)
         self.size_slider = QSlider(Qt.Orientation.Horizontal)
         self.size_slider.setRange(THUMB_MIN, THUMB_MAX)
@@ -853,33 +859,33 @@ class PhotosPage(QWidget):
         fl.setContentsMargins(0, 0, 0, 0)
         fl.setSpacing(6)
         bar = QHBoxLayout()
-        self.back_btn = QPushButton("◀  Back to Thumbnails")
-        self.back_btn.setToolTip("Esc")
+        self.back_btn = QPushButton(T("◀  Back to Thumbnails"))
+        self.back_btn.setToolTip(T("Esc"))
         self.back_btn.clicked.connect(self.close_full)
         bar.addWidget(self.back_btn)
         bar.addStretch()
-        self.prev_btn = QPushButton("Previous")
-        self.prev_btn.setToolTip("Left arrow")
+        self.prev_btn = QPushButton(T("Previous"))
+        self.prev_btn.setToolTip(T("Left arrow"))
         self.prev_btn.clicked.connect(lambda: self.step(-1))
-        self.next_btn = QPushButton("Next")
-        self.next_btn.setToolTip("Right arrow")
+        self.next_btn = QPushButton(T("Next"))
+        self.next_btn.setToolTip(T("Right arrow"))
         self.next_btn.clicked.connect(lambda: self.step(1))
         self.position = _label("", "muted")
         bar.addWidget(self.prev_btn)
         bar.addWidget(self.position)
         bar.addWidget(self.next_btn)
         bar.addStretch()
-        self.fit_btn = QPushButton("Fit")
-        self.fit_btn.setToolTip("Fit the photo to the view (double-click the photo to switch)")
+        self.fit_btn = QPushButton(T("Fit"))
+        self.fit_btn.setToolTip(T("Fit the photo to the view (double-click the photo to switch)"))
         self.fit_btn.clicked.connect(lambda: self.viewer.set_zoom(None))
-        self.actual_btn = QPushButton("Actual Size")
+        self.actual_btn = QPushButton(T("Actual Size"))
         self.actual_btn.clicked.connect(lambda: self.viewer.set_zoom(1.0))
         self.zoom_label = _label("", "muted")
         bar.addWidget(self.zoom_label)
         bar.addWidget(self.fit_btn)
         bar.addWidget(self.actual_btn)
-        self.fav_full_btn = QPushButton("☆  Favorite")
-        self.fav_full_btn.setToolTip("Add to Favorites, or remove (F)")
+        self.fav_full_btn = QPushButton(T("☆  Favorite"))
+        self.fav_full_btn.setToolTip(T("Add to Favorites, or remove (F)"))
         self.fav_full_btn.clicked.connect(self.toggle_favorite)
         bar.addWidget(self.fav_full_btn)
         fl.addLayout(bar)
@@ -897,14 +903,14 @@ class PhotosPage(QWidget):
         body.addWidget(middle, 1)
 
         # Details of the chosen photo
-        details, dl = _card("Details")
+        details, dl = _card(T("Details"))
         details.setFixedWidth(320)
         self.preview = QLabel()
         self.preview.setObjectName("photoPreview")
         self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.preview.setFixedSize(290, 240)
         self.preview.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.preview.setToolTip("Click to view full size")
+        self.preview.setToolTip(T("Click to view full size"))
         self.preview.mousePressEvent = lambda _e: self.open_full()
         dl.addWidget(self.preview)
         self.detail_grid = QGridLayout()
@@ -918,9 +924,9 @@ class PhotosPage(QWidget):
         self.note_row = QWidget()
         nl = QHBoxLayout(self.note_row)
         nl.setContentsMargins(0, 0, 0, 0)
-        nl.addWidget(_label("Note", "rowHead"))
+        nl.addWidget(_label(T("Note"), "rowHead"))
         self.note_edit = QLineEdit()
-        self.note_edit.setPlaceholderText("Why it's a favorite (optional)")
+        self.note_edit.setPlaceholderText(T("Why it's a favorite (optional)"))
         self.note_edit.editingFinished.connect(self._save_note)
         nl.addWidget(self.note_edit, 1)
         dl.addWidget(self.note_row)
@@ -935,16 +941,16 @@ class PhotosPage(QWidget):
         self.sel_note.setVisible(False)
         dl.addWidget(self.sel_note)
         fav_row = QHBoxLayout()
-        self.fav_btn = QPushButton("☆  Add to Favorites")
+        self.fav_btn = QPushButton(T("☆  Add to Favorites"))
         self.fav_btn.setToolTip("F")
         self.fav_btn.clicked.connect(self.toggle_favorite)
         fav_row.addWidget(self.fav_btn)
         fav_row.addStretch()
         dl.addLayout(fav_row)
         btns = QHBoxLayout()
-        self.full_btn = QPushButton("View Full Size")
+        self.full_btn = QPushButton(T("View Full Size"))
         self.full_btn.clicked.connect(self.open_full)
-        self.folder_btn = QPushButton("Show in Folder")
+        self.folder_btn = QPushButton(T("Show in Folder"))
         self.folder_btn.clicked.connect(lambda: self.current and show_in_folder(self.current.path))
         btns.addWidget(self.full_btn)
         btns.addWidget(self.folder_btn)
@@ -1006,11 +1012,11 @@ class PhotosPage(QWidget):
     def _reload_sols(self, keep_view: bool) -> None:
         folder, rover = self.loaded_folder or "", self._rover()
         if not folder:
-            self._set_empty("Choose a photo folder on the Download page.")
+            self._set_empty(T("Choose a photo folder on the Download page."))
         elif not os.path.isdir(folder):
-            self._set_empty("The photo folder doesn't exist yet.")
+            self._set_empty(T("The photo folder doesn't exist yet."))
         elif not rover:
-            self._set_empty("No photos in this folder yet. Downloaded photos appear here.")
+            self._set_empty(T("No photos in this folder yet. Downloaded photos appear here."))
         sols = sols_in(folder, rover) if folder and rover else []
         if keep_view and sols == sorted(self.sol_items) and self.tree.topLevelItemCount():
             self._count_missing(folder, rover, sols)
@@ -1044,7 +1050,7 @@ class PhotosPage(QWidget):
         finally:
             self.tree.blockSignals(False)
         if not sols and rover:
-            self._set_empty("No sols in this rover's folder yet.")
+            self._set_empty(T("No sols in this rover's folder yet."))
 
     # ---- sorting the sols' list ----------------------------------------------------------------------------
 
@@ -1092,7 +1098,7 @@ class PhotosPage(QWidget):
             return
         self.tree.ensurePolished()                   # the style sheet's font
         fm = self.tree.fontMetrics()
-        width = max(fm.horizontalAdvance("999,999"), fm.horizontalAdvance("Photos")) + 24
+        width = max(fm.horizontalAdvance("999,999"), fm.horizontalAdvance(T("Photos"))) + 24
         self.tree.setColumnWidth(1, width)
         if hasattr(self, "fav_tree"):
             self.fav_tree.setColumnWidth(1, width)
@@ -1100,10 +1106,30 @@ class PhotosPage(QWidget):
     def changeEvent(self, event) -> None:
         if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
             self._size_count_column()
+            self._fit_browse_width()
         super().changeEvent(event)
 
+    def showEvent(self, event) -> None:
+        self._fit_browse_width()
+        super().showEvent(event)
+
+    def _fit_browse_width(self) -> None:
+        """The Browse card is wide enough for its three tab names in any language and theme (Spanish
+        "Animaciones" didn't fit in 250 px). Measured once the theme's padding applies."""
+        if not hasattr(self, "browse_card"):
+            return
+        buttons = list(self.browse_buttons.values())
+        for b in buttons:
+            b.ensurePolished()
+        widest = max(max(b.sizeHint().width(), b.minimumSizeHint().width()) for b in buttons)
+        m = self.browse_card.layout().contentsMargins()
+        need = widest * len(buttons) + self.browse_tabs.spacing() * (len(buttons) - 1) + m.left() + m.right() + 2
+        width = max(250, need)
+        if self.browse_card.width() != width or self.browse_card.minimumWidth() != width:
+            self.browse_card.setFixedWidth(width)
+
     def _make_sol_item(self, folder: str, rover: str, sol: int) -> QTreeWidgetItem:
-        item = SortItem([f"Sol {sol}", ""], sort_key=sol)
+        item = SortItem([T("Sol {sol}").format(sol=sol), ""], sort_key=sol)
         item.setData(0, Qt.ItemDataRole.UserRole, ("sol", sol))
         item.setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         item.setChildIndicatorPolicy(QTreeWidgetItem.ChildIndicatorPolicy.ShowIndicator)
@@ -1112,7 +1138,7 @@ class PhotosPage(QWidget):
             item.setText(1, f"{n:,}")
         d = earth_date(rover, sol)
         if d:
-            item.setToolTip(0, f"Around {fmt_date(d)} on Earth")
+            item.setToolTip(0, T("Around {date} on Earth").format(date=fmt_date(d)))
         return item
 
     @staticmethod
@@ -1147,8 +1173,8 @@ class PhotosPage(QWidget):
         """The Favorites tab (All Favorite Photos, then favorite sols and camera folders) and the Flipbooks tab
         (after any change to them)."""
         self.fav_tree.clear()
-        self.fav_item = self._top_item("★  All Favorite Photos", (self.FAVORITES,),
-                                       "Your favorite photos, from every rover")
+        self.fav_item = self._top_item(T("★  All Favorite Photos"), (self.FAVORITES,),
+                                       T("Your favorite photos, from every rover"))
         self.fav_item.setText(1, f"{len(self.favs.photos()):,}")
         self.fav_tree.addTopLevelItem(self.fav_item)
         for f in self.favs.folders():               # sols and camera folders: choose one to go there
@@ -1161,16 +1187,18 @@ class PhotosPage(QWidget):
             item = QTreeWidgetItem([b.name])
             item.setData(0, Qt.ItemDataRole.UserRole, (self.FLIPBOOK, b.id))
             if b.photos is not None:
-                item.setToolTip(0, f"{count_text(len(b.photos), 'chosen photo')} · {b.fps:g} photos/s")
+                item.setToolTip(0, f"{count_text(len(b.photos), 'chosen photo')} · {speed_text(b.fps)}")
             else:
-                item.setToolTip(0, f"{b.rover} · Sol {b.sol:,} · {camera_name(b.camera)} · photos {b.first}–{b.last}"
-                                   f" · {b.fps:g} photos/s")
+                item.setToolTip(0, f"{b.rover} · " + T("Sol {sol}").format(sol=f"{b.sol:,}") +
+                                f" · {camera_name(b.camera)} · " +
+                                T("photos {first}–{last}").format(first=b.first, last=b.last) +
+                                f" · {speed_text(b.fps)}")
             self.books_tree.addTopLevelItem(item)
         self._update_browse_note()
 
     def _add_newest_item(self) -> None:
-        self.newest_item = self._top_item("Newest Downloads", (self.NEWEST,),
-                                          "Photos saved since the app started, newest last, from every rover")
+        self.newest_item = self._top_item(T("Newest Downloads"), (self.NEWEST,),
+                                          T("Photos saved since the app started, newest last, from every rover"))
         self.newest_item.setText(1, f"{len(self.newest):,}")
         self.tree.insertTopLevelItem(0, self.newest_item)
 
@@ -1203,10 +1231,10 @@ class PhotosPage(QWidget):
             self._tree_chosen(cur)
         elif name == "Flipbooks":
             self._pause_flipbook(select=False)
-            self._show_message((self.FLIPBOOKS,), "Flipbooks",
-                               "Saved flipbooks are listed here. To make one, open a photo at full size, choose From "
-                               "and To below it, and click Save Flipbook…" if not self.favs.flipbooks else
-                               "Choose a flipbook to play it.")
+            self._show_message((self.FLIPBOOKS,), T("Flipbooks"),
+                               T("Saved flipbooks are listed here. To make one, open a photo at full size, choose From "
+                                 "and To below it, and click Save Flipbook…") if not self.favs.flipbooks else
+                               T("Choose a flipbook to play it."))
 
     def _find_item(self, key) -> QTreeWidgetItem | None:
         if key[0] == self.NEWEST:
@@ -1267,7 +1295,8 @@ class PhotosPage(QWidget):
         if len(known) == len(sols):
             text += f" · {count_text(sum(known), 'photo')}"
         else:
-            text += f" · counting photos ({len(known):,} of {len(sols):,} sols)"
+            text += " · " + T("counting photos ({done} of {total} sols)").format(done=f"{len(known):,}",
+                                                                                total=f"{len(sols):,}")
         self.browse_note.setText(text)
 
     def _expanded(self, item: QTreeWidgetItem) -> None:
@@ -1346,7 +1375,8 @@ class PhotosPage(QWidget):
             item.setExpanded(True)
         self.tree.scrollToItem(item, QAbstractItemView.ScrollHint.PositionAtTop)
         # Kept until something else is chosen (counts arriving used to replace it at once).
-        self.goto_note = None if best == want else f"No photos for sol {want}; showing sol {best}, the nearest one."
+        self.goto_note = None if best == want else \
+            T("No photos for sol {want}; showing sol {best}, the nearest one.").format(want=want, best=best)
         self._update_browse_note()
 
     # ---- what the grid shows -----------------------------------------------------------------------------
@@ -1367,16 +1397,16 @@ class PhotosPage(QWidget):
         self.flip_reverse = False
         if key[0] == self.NEWEST:
             photos = list(self.newest)
-            title = f"Newest Downloads · {count_text(len(photos), 'photo')}"
-            self._show_photos(key, photos, title, show_camera=True, empty="No photos downloaded yet.")
+            title = f"{T('Newest Downloads')} · {count_text(len(photos), 'photo')}"
+            self._show_photos(key, photos, title, show_camera=True, empty=T("No photos downloaded yet."))
             return
         if key[0] == self.FAVORITES:
             self._show_favorites()
             return
         if key[0] == self.FLIPBOOKS:
-            self._show_message(key, "Flipbooks",
-                               "Saved flipbooks are listed under Flipbooks. To make one, open a photo at full size, "
-                               "choose From and To below it, and click Save Flipbook…")
+            self._show_message(key, T("Flipbooks"),
+                               T("Saved flipbooks are listed under Flipbooks. To make one, open a photo at full size, "
+                                 "choose From and To below it, and click Save Flipbook…"))
             return
         if key[0] == self.FAV_FOLDER:           # after this signal: going there rebuilds the list
             QTimer.singleShot(0, lambda: self._go_to_folder(key[1], key[2], key[3]))
@@ -1397,7 +1427,7 @@ class PhotosPage(QWidget):
             self.lister.request(("check", list_key), folder, rover, key[1], cam)
             return
         self.list_key = list_key
-        self.grid_title.setText(f"{self._view_title(rover, key)} · Loading…")
+        self.grid_title.setText(f"{self._view_title(rover, key)} · {T('Loading…')}")
         self.lister.request(("view", list_key), folder, rover, key[1], cam)
         self.loading_timer.start()
 
@@ -1411,12 +1441,13 @@ class PhotosPage(QWidget):
 
     @staticmethod
     def _view_title(rover: str, key) -> str:
-        return f"{rover} · Sol {key[1]} · {camera_name(key[2]) if key[0] == 'camera' else 'All Cameras'}"
+        return (f"{rover} · " + T("Sol {sol}").format(sol=key[1]) + " · " +
+                (camera_name(key[2]) if key[0] == 'camera' else T("All Cameras")))
 
     def _show_loading(self) -> None:
         if self.list_key is not None:
             self.model.set_photos([], True)
-            self.empty.setText("Loading photos…")
+            self.empty.setText(T("Loading photos…"))
             if self.stack.currentWidget() is not self.full_page:
                 self.stack.setCurrentWidget(self.empty)
 
@@ -1520,9 +1551,9 @@ class PhotosPage(QWidget):
             item.setExpanded(True)
         title = f"{self._view_title(rover, key)} · {count_text(len(photos), 'photo')}"
         if key[0] == "sol":
-            self._show_photos(key, photos, title, show_camera=True, empty="No photos in this sol's folder.")
+            self._show_photos(key, photos, title, show_camera=True, empty=T("No photos in this sol's folder."))
         else:
-            self._show_photos(key, photos, title, show_camera=False, empty="No photos in this camera's folder.")
+            self._show_photos(key, photos, title, show_camera=False, empty=T("No photos in this camera's folder."))
         self.ahead_timer.start()                       # then the sols before and after, while the disk is free
 
     def _show_message(self, key, title: str, text: str) -> None:
@@ -1535,26 +1566,27 @@ class PhotosPage(QWidget):
         folder, rover = self.loaded_folder or "", self._rover()
         key = (self.FAVORITES,)
         if not folder or not os.path.isdir(folder):
-            self._show_message(key, "Favorites", "Choose a photo folder on the Download page to see your favorites.")
+            self._show_message(key, T("Favorites"),
+                               T("Choose a photo folder on the Download page to see your favorites."))
             return
         keys = [f.key for f in self.favs.photos()]
         self.list_key = (folder, rover, key)
         self.loader.clear()
-        self.grid_title.setText("Favorites · Loading…")
+        self.grid_title.setText(T("Favorites · Loading…"))
         self.lister.request_call(("favorites", self.list_key), functools.partial(find_photos, folder, keys))
         self.loading_timer.start()
 
     def _apply_favorites(self, photos: list[PhotoFile], missing: int) -> None:
         self.list_key = None
         self.loading_timer.stop()
-        title = f"Favorites · {count_text(len(photos), 'photo')}"
+        title = f"{T('Favorites')} · {count_text(len(photos), 'photo')}"
         if missing:
-            title += f" · {missing:,} not in this photo folder"
+            title += " · " + T("{n} not in this photo folder").format(n=f"{missing:,}")
         if not self.favs.photos():
-            empty = ("No favorite photos yet. Choose a photo and click Add to Favorites, or press F. Sols and "
-                     "camera folders you add (right-click them) are listed under Favorites.")
+            empty = T("No favorite photos yet. Choose a photo and click Add to Favorites, or press F. Sols and "
+                      "camera folders you add (right-click them) are listed under Favorites.")
         else:
-            empty = "None of your favorite photos are in this photo folder."
+            empty = T("None of your favorite photos are in this photo folder.")
         self._show_photos((self.FAVORITES,), photos, title, show_camera=True, empty=empty,
                           caption_fn=self._favorite_caption)
 
@@ -1565,13 +1597,15 @@ class PhotosPage(QWidget):
     def _go_to_folder(self, rover: str, sol: int, camera: str | None) -> None:
         """A favorite sol or camera folder: show it in its rover's list."""
         if self.rover_box.findText(rover) < 0:
-            self._show_message((self.FAVORITES,), "Favorites", f"There's no {rover} folder in this photo folder.")
+            self._show_message((self.FAVORITES,), T("Favorites"),
+                               T("There's no {rover} folder in this photo folder.").format(rover=rover))
             return
         if self._rover() != rover:
             self.rover_box.setCurrentText(rover)
         item = self.sol_items.get(sol)
         if item is None:
-            self._show_message((self.FAVORITES,), "Favorites", f"Sol {sol:,} isn't in this photo folder.")
+            self._show_message((self.FAVORITES,), T("Favorites"),
+                               T("Sol {sol} isn't in this photo folder.").format(sol=f"{sol:,}"))
             return
         if self.browse_tab != "Sols":
             self.show_browse_tab("Sols", choose=False)
@@ -1631,13 +1665,14 @@ class PhotosPage(QWidget):
         self.fav_full_btn.setEnabled(p is not None)
         if n > 1:
             all_fav = all(self.favs.is_favorite(self._key_of(x)) for x in selected)
-            self.fav_btn.setText(f"★  Remove {n:,} from Favorites" if all_fav else f"☆  Add {n:,} to Favorites")
-            self.fav_btn.setToolTip("The selected photos (F)")
+            self.fav_btn.setText((T("★  Remove {n} from Favorites") if all_fav else
+                                  T("☆  Add {n} to Favorites")).format(n=f"{n:,}"))
+            self.fav_btn.setToolTip(T("The selected photos (F)"))
         else:
-            self.fav_btn.setText("★  In Favorites" if fav else "☆  Add to Favorites")
-            self.fav_btn.setToolTip("Remove from Favorites (F)" if fav else "Add to Favorites (F)")
-        self.fav_full_btn.setText("★  Favorite" if fav else "☆  Favorite")
-        self.sel_note.setText(f"{n:,} photos selected" if n > 1 else "")
+            self.fav_btn.setText(T("★  In Favorites") if fav else T("☆  Add to Favorites"))
+            self.fav_btn.setToolTip(T("Remove from Favorites (F)") if fav else T("Add to Favorites (F)"))
+        self.fav_full_btn.setText(T("★  Favorite") if fav else T("☆  Favorite"))
+        self.sel_note.setText(T("{n} photos selected").format(n=f"{n:,}") if n > 1 else "")
         self.sel_note.setVisible(n > 1)
         self.note_row.setVisible(fav is not None and n <= 1)
         if fav is not None and not self.note_edit.hasFocus():
@@ -1675,18 +1710,22 @@ class PhotosPage(QWidget):
         rover = self._rover()
         if key[0] in ("sol", "camera"):
             k = fav_key(rover, key[1], key[2] if key[0] == "camera" else None)
-            what = f"Sol {key[1]:,}" if key[0] == "sol" else f"the {key[2]} Folder"
-            if self.favs.is_favorite(k):
-                menu.addAction(f"Remove {what} from Favorites", lambda: self._remove_folder(k))
+            if key[0] == "sol":
+                remove, add = T("Remove Sol {sol} from Favorites"), T("Add Sol {sol} to Favorites")
             else:
-                menu.addAction(f"Add {what} to Favorites", lambda: self._add_folder(k))
+                remove, add = T("Remove the {camera} Folder from Favorites"), T("Add the {camera} Folder to Favorites")
+            fill = {"sol": f"{key[1]:,}", "camera": key[2] if key[0] == "camera" else ""}
+            if self.favs.is_favorite(k):
+                menu.addAction(remove.format(**fill), lambda: self._remove_folder(k))
+            else:
+                menu.addAction(add.format(**fill), lambda: self._add_folder(k))
         elif key[0] == self.FAV_FOLDER:
             k = fav_key(key[1], key[2], key[3])
-            menu.addAction("Edit Note…", lambda: self._edit_folder_note(k))
-            menu.addAction("Remove from Favorites", lambda: self._remove_folder(k))
+            menu.addAction(T("Edit Note…"), lambda: self._edit_folder_note(k))
+            menu.addAction(T("Remove from Favorites"), lambda: self._remove_folder(k))
         elif key[0] == self.FLIPBOOK:
-            menu.addAction("Rename…", lambda: self._rename_flipbook(key[1]))
-            menu.addAction("Delete…", lambda: self._delete_flipbook(key[1]))
+            menu.addAction(T("Rename…"), lambda: self._rename_flipbook(key[1]))
+            menu.addAction(T("Delete…"), lambda: self._delete_flipbook(key[1]))
         else:
             return None
         return menu
@@ -1708,43 +1747,50 @@ class PhotosPage(QWidget):
         menu = QMenu(self)
         all_fav = all(self.favs.is_favorite(self._key_of(x)) for x in photos)
         if n == 1:
-            text = "★  Remove from Favorites" if all_fav else "☆  Add to Favorites"
+            text = T("★  Remove from Favorites") if all_fav else T("☆  Add to Favorites")
         else:
-            text = f"★  Remove {n:,} Photos from Favorites" if all_fav else f"☆  Add {n:,} Photos to Favorites"
+            text = (T("★  Remove {n} Photos from Favorites") if all_fav else
+                    T("☆  Add {n} Photos to Favorites")).format(n=f"{n:,}")
         book = self._book_view()
         if book is not None:                           # a saved flipbook's frames: editing them
-            frames = "Frame" if n == 1 else f"{n:,} Frames"
-            act = menu.addAction(f"Remove {frames} from Flipbook", self._remove_frames)
+            if n == 1:
+                remove, duplicate = T("Remove Frame from Flipbook"), T("Duplicate Frame")
+            else:
+                remove = T("Remove {n} Frames from Flipbook").format(n=f"{n:,}")
+                duplicate = T("Duplicate {n} Frames").format(n=f"{n:,}")
+            act = menu.addAction(remove, self._remove_frames)
             act.setShortcut(QKeySequence("Del"))
-            menu.addAction(f"Duplicate {frames}", self._duplicate_frames)
-            act = menu.addAction("Copy", self._copy_photos)
+            menu.addAction(duplicate, self._duplicate_frames)
+            act = menu.addAction(T("Copy"), self._copy_photos)
             act.setShortcut(QKeySequence("Ctrl+C"))
-            act = menu.addAction(f"Paste {count_text(len(self.clipboard), 'Photo')} After" if self.clipboard
-                                 else "Paste After", self._paste_frames)
+            pasted = len(self.clipboard)
+            act = menu.addAction((T("Paste 1 Photo After") if pasted == 1 else
+                                  T("Paste {n} Photos After").format(n=f"{pasted:,}")) if self.clipboard
+                                 else T("Paste After"), self._paste_frames)
             act.setShortcut(QKeySequence("Ctrl+V"))
             act.setEnabled(bool(self.clipboard))
-            menu.addAction("Move Earlier", lambda: self._move_frames(-1))
-            menu.addAction("Move Later", lambda: self._move_frames(1))
-            menu.addAction("Reverse All Frames", self._reverse)
+            menu.addAction(T("Move Earlier"), lambda: self._move_frames(-1))
+            menu.addAction(T("Move Later"), lambda: self._move_frames(1))
+            menu.addAction(T("Reverse All Frames"), self._reverse)
             menu.addSeparator()
-            act = menu.addAction("Play From Here", self._play_key)
+            act = menu.addAction(T("Play From Here"), self._play_key)
             act.setShortcut(QKeySequence("P"))
             menu.addSeparator()
         menu.addAction(text, self.toggle_favorite)
-        sub = menu.addMenu("Add to Flipbook" if n == 1 else f"Add {n:,} Photos to Flipbook")
-        sub.addAction("New Flipbook…", lambda: self._add_to_new_flipbook(photos))
+        sub = menu.addMenu(T("Add to Flipbook") if n == 1 else T("Add {n} Photos to Flipbook").format(n=f"{n:,}"))
+        sub.addAction(T("New Flipbook…"), lambda: self._add_to_new_flipbook(photos))
         others = [b for b in self.favs.flipbooks if book is None or b.id != book.id]
         if others:
             sub.addSeparator()
             for b in others:
                 sub.addAction(b.name, lambda b_id=b.id: self._add_to_flipbook(b_id, photos))
         if book is None:
-            act = menu.addAction("Copy", self._copy_photos)
+            act = menu.addAction(T("Copy"), self._copy_photos)
             act.setShortcut(QKeySequence("Ctrl+C"))
-            act.setToolTip("To paste into a flipbook")
+            act.setToolTip(T("To paste into a flipbook"))
         menu.addSeparator()
-        menu.addAction("View Full Size", self.open_full)
-        menu.addAction("Show in Folder", lambda: show_in_folder(p.path))
+        menu.addAction(T("View Full Size"), self.open_full)
+        menu.addAction(T("Show in Folder"), lambda: show_in_folder(p.path))
         return menu
 
     def _notify(self, text: str) -> None:
@@ -1769,16 +1815,16 @@ class PhotosPage(QWidget):
             return
         first = photos[0]
         one_folder = len({(p.rover, p.sol, p.camera) for p in photos}) == 1
-        default = (f"{first.rover} · Sol {first.sol:,} · {camera_name(first.camera)}" if one_folder
-                   else f"{len(keys):,} chosen photos")
-        name = self.ask_text("New Flipbook", "Name:", default)
+        default = folder_title(first) if one_folder else count_text(len(keys), "chosen photo")
+        name = self.ask_text(T("New Flipbook"), T("Name:"), default)
         if not name or not name.strip():
             return
         b = Flipbook(name=name.strip(), rover=first.rover, sol=first.sol, camera=first.camera, first=0, last=0,
                      same_size=False, photos=[list(k) for k in keys])
         self.favs.save_flipbook(b)
         self._refresh_special()
-        self._notify(f"Made the flipbook “{b.name}” with {count_text(len(keys), 'photo')}")
+        self._notify(T("Made the flipbook “{name}” with {photos}").format(name=b.name,
+                                                                            photos=count_text(len(keys), "photo")))
 
     def _add_to_flipbook(self, book_id: str, photos: list[PhotoFile]) -> None:
         """Add photos to a saved flipbook. One made from a From–To range becomes a list of its photos first (its
@@ -1803,7 +1849,8 @@ class PhotosPage(QWidget):
         if b.photos is None:
             inside = [[b.rover, b.sol, b.camera, p.number] for p in photos if b.first <= p.number <= b.last]
             if not inside:
-                self._notify(f"Couldn't read the photos of “{b.name}” in this photo folder; nothing was added")
+                self._notify(T("Couldn't read the photos of “{name}” in this photo folder; nothing was added")
+                             .format(name=b.name))
                 return
             b.photos = inside
         self._finish_book_add(b, keys)
@@ -1814,7 +1861,8 @@ class PhotosPage(QWidget):
         b.photos = b.photos + added
         self.favs.save_flipbook(b)
         self._refresh_special()
-        self._notify(f"Added {count_text(len(added), 'photo')} to the flipbook “{b.name}”")
+        self._notify(T("Added {photos} to the flipbook “{name}”").format(photos=count_text(len(added), "photo"),
+                                                                           name=b.name))
         if self.view_key == (self.FLIPBOOK, b.id):     # shown now: show its new photos
             self._open_flipbook(b.id)
 
@@ -1840,7 +1888,7 @@ class PhotosPage(QWidget):
         fav = self.favs.get(k)
         if fav is None:
             return
-        text = self.ask_text("Favorite Note", f"Note for {fav.label()}:", fav.note)
+        text = self.ask_text(T("Favorite Note"), T("Note for {what}:").format(what=fav.label()), fav.note)
         if text is not None:
             self.favs.set_note(k, text.strip())
             self._refresh_special()
@@ -1906,7 +1954,7 @@ class PhotosPage(QWidget):
         if source is None:
             self.flip_source = []
             self.flip_pending = ctx
-            self.flip_bar.status.setText("Reading the camera folder…")
+            self.flip_bar.status.setText(T("Reading the camera folder…"))
             folder = self.loaded_folder or ""
             self.lister.request_call(("flipsrc", (folder, p.rover, ("camera", p.sol, p.camera))),
                                      functools.partial(photos_in, folder, p.rover, p.sol, p.camera))
@@ -1923,15 +1971,17 @@ class PhotosPage(QWidget):
         if self.player.playing:
             return
         b = self._book_view()
-        back = " backwards" if self.flip_reverse and b is None else ""
+        back = self.flip_reverse and b is None
         if b is not None:
             text = f"{count_text(len(self.flip_frames), 'frame')}"
         elif self.play_set:
-            text = f"Plays the {count_text(len(self.play_set), 'selected photo')}{back}"
+            text = (T("Plays the {photos} backwards") if back else T("Plays the {photos}")).format(
+                photos=count_text(len(self.play_set), "selected photo"))
         elif self.flip_pending is not None:
-            text = "Reading the camera folder…"
+            text = T("Reading the camera folder…")
         elif self.flip_ctx:
-            text = (f"Plays {camera_name(self.flip_ctx[2])}: {count_text(len(self.flip_source), 'photo')}{back}"
+            text = ((T("Plays {camera}: {photos} backwards") if back else T("Plays {camera}: {photos}")).format(
+                camera=camera_name(self.flip_ctx[2]), photos=count_text(len(self.flip_source), "photo"))
                     if self.flip_source else "")
         else:
             text = ""
@@ -1989,7 +2039,7 @@ class PhotosPage(QWidget):
             return
         frames = self._frames()
         if not frames:
-            self.flip_bar.status.setText("Nothing to play")
+            self.flip_bar.status.setText(T("Nothing to play"))
             return
         if self._book_view() is None:
             self.flip_frames = frames                  # what Save Flipbook keeps
@@ -2067,7 +2117,7 @@ class PhotosPage(QWidget):
         is played backwards."""
         if self._book_view() is not None:
             self._set_book_frames(self.flip_frames[::-1])
-            self._notify("Reversed the flipbook's frames")
+            self._notify(T("Reversed the flipbook's frames"))
         else:
             self.flip_reverse = not self.flip_reverse
             self._show_flip_status()
@@ -2078,7 +2128,7 @@ class PhotosPage(QWidget):
         if self._book_view() is None:
             return
         self.close_full()
-        self._notify("Delete removes frames · Ctrl+C, Ctrl+V copy and paste · right-click for more · P plays")
+        self._notify(T("Delete removes frames · Ctrl+C, Ctrl+V copy and paste · right-click for more · P plays"))
 
     def _save_flipbook(self, as_new: bool) -> None:
         """Save Flipbook… (what Play plays: the selected photos or the camera folder, in its order), or Save as
@@ -2086,7 +2136,7 @@ class PhotosPage(QWidget):
         book = self._book_view()
         if book is not None and as_new:
             frames = list(self.flip_frames)
-            default = f"{book.name} (copy)"
+            default = T("{name} (copy)").format(name=book.name)
         else:
             p = self.current or self.player.shown()
             if p is not None:
@@ -2097,9 +2147,8 @@ class PhotosPage(QWidget):
             if not frames:
                 return
             one = len({(x.rover, x.sol, x.camera) for x in frames}) == 1
-            default = (f"{frames[0].rover} · Sol {frames[0].sol:,} · {camera_name(frames[0].camera)}" if one
-                       else f"{count_text(len(frames), 'photo')}")
-        name = self.ask_text("Save as New Flipbook" if as_new else "Save Flipbook", "Name:", default)
+            default = folder_title(frames[0]) if one else count_text(len(frames), "photo")
+        name = self.ask_text(T("Save as New Flipbook") if as_new else T("Save Flipbook"), T("Name:"), default)
         if not name or not name.strip():
             return
         bar = self.flip_bar
@@ -2109,8 +2158,8 @@ class PhotosPage(QWidget):
                      same_size=bar.same_box.isChecked(), photos=[list(self._key_of(x)) for x in frames])
         self.favs.save_flipbook(b)
         self._refresh_special()
-        self._notify(f"Saved the flipbook “{b.name}” ({count_text(len(frames), 'frame')}): it's in the Flipbooks "
-                     f"tab")
+        self._notify(T("Saved the flipbook “{name}” ({frames}): it's in the Flipbooks tab").format(
+            name=b.name, frames=count_text(len(frames), "frame")))
 
     def _export_flipbook(self) -> None:
         """Export…: what Play plays (a saved flipbook, the selected photos or the camera folder) as a GIF or WebP
@@ -2121,16 +2170,16 @@ class PhotosPage(QWidget):
             if p is not None:
                 self._sync_flip_ctx(p)
             if self.flip_pending is not None:          # not yet: its folder is being read
-                self._notify("The camera folder is still being read; try Export again in a moment")
+                self._notify(T("The camera folder is still being read; try Export again in a moment"))
                 return
         frames = self._frames()
         if not frames:
-            self._notify("Nothing to export")
+            self._notify(T("Nothing to export"))
             return
         if book is not None:
             name = book.name
         elif len({(x.rover, x.sol, x.camera) for x in frames}) == 1:
-            name = f"{frames[0].rover} · Sol {frames[0].sol:,} · {camera_name(frames[0].camera)}"
+            name = folder_title(frames[0])
         else:
             name = count_text(len(frames), "photo")
         bar = self.flip_bar
@@ -2153,10 +2202,10 @@ class PhotosPage(QWidget):
         self.flip_book = b
         key = (self.FLIPBOOK, b.id)
         if not folder or not os.path.isdir(folder):
-            self._show_message(key, b.name, "Choose a photo folder on the Download page to play this flipbook.")
+            self._show_message(key, b.name, T("Choose a photo folder on the Download page to play this flipbook."))
             return
         self.list_key = (folder, b.rover, key)
-        self.grid_title.setText(f"Flipbook · {b.name} · Loading…")
+        self.grid_title.setText(f"{T('Flipbook')} · {b.name} · {T('Loading…')}")
         if b.photos is not None:                       # chosen photos, from any folders
             self.lister.request_call(("flipbook", self.list_key),
                                      functools.partial(find_photos, folder, [tuple(k) for k in b.photos]))
@@ -2194,7 +2243,7 @@ class PhotosPage(QWidget):
         bar.set_book(b.name)
         self.missing_frames = missing
         self._show_photos(list_key[2], frames, self._book_title(), show_camera=True,
-                          empty="None of this flipbook's photos are in this photo folder.")
+                          empty=T("None of this flipbook's photos are in this photo folder."))
         self._show_flip_status()
         if frames:
             self.open_full()
@@ -2202,9 +2251,9 @@ class PhotosPage(QWidget):
 
     def _book_title(self) -> str:
         b = self.flip_book
-        title = f"Flipbook · {b.name} · {count_text(len(self.flip_frames), 'frame')}"
+        title = f"{T('Flipbook')} · {b.name} · {count_text(len(self.flip_frames), 'frame')}"
         if self.missing_frames:
-            title += f" · {self.missing_frames:,} not in this photo folder"
+            title += " · " + T("{n} not in this photo folder").format(n=f"{self.missing_frames:,}")
         return title
 
     # ---- editing a saved flipbook's frames (its grid shows them in order) ----------------------------------
@@ -2242,7 +2291,7 @@ class PhotosPage(QWidget):
         else:
             self.current = None
             self._show_details(None)
-            self.empty.setText("This flipbook has no frames left. Paste photos into it (Ctrl+V) or delete it.")
+            self.empty.setText(T("This flipbook has no frames left. Paste photos into it (Ctrl+V) or delete it."))
             self.stack.setCurrentWidget(self.empty)
 
     def _remove_frames(self) -> None:
@@ -2252,7 +2301,7 @@ class PhotosPage(QWidget):
         gone = set(rows)
         frames = [x for i, x in enumerate(self.flip_frames) if i not in gone]
         self._set_book_frames(frames, [min(rows[0], len(frames) - 1)] if frames else [])
-        self._notify(f"Removed {count_text(len(rows), 'frame')} from the flipbook")
+        self._notify(T("Removed {frames} from the flipbook").format(frames=count_text(len(rows), "frame")))
 
     def _duplicate_frames(self) -> None:
         rows = self._frame_rows()
@@ -2270,14 +2319,14 @@ class PhotosPage(QWidget):
         else:
             self.clipboard = self.selected_photos() or ([self.current] if self.current else [])
         if self.clipboard:
-            self._notify(f"Copied {count_text(len(self.clipboard), 'photo')}: paste them into a flipbook with "
-                         f"Ctrl+V")
+            self._notify(T("Copied {photos}: paste them into a flipbook with Ctrl+V").format(
+                photos=count_text(len(self.clipboard), "photo")))
 
     def _paste_frames(self) -> None:
         """Ctrl+V: the copied photos into the flipbook shown, after the chosen frame."""
         if self._book_view() is None:
             if self.clipboard:
-                self._notify("Paste works in a flipbook: open one in the Flipbooks tab, then press Ctrl+V")
+                self._notify(T("Paste works in a flipbook: open one in the Flipbooks tab, then press Ctrl+V"))
             return
         if not self.clipboard:
             return
@@ -2285,7 +2334,7 @@ class PhotosPage(QWidget):
         at = rows[-1] + 1 if rows else len(self.flip_frames)
         frames = self.flip_frames[:at] + self.clipboard + self.flip_frames[at:]
         self._set_book_frames(frames, list(range(at, at + len(self.clipboard))))
-        self._notify(f"Pasted {count_text(len(self.clipboard), 'photo')}")
+        self._notify(T("Pasted {photos}").format(photos=count_text(len(self.clipboard), "photo")))
 
     def _move_frames(self, step: int) -> None:
         """Move the selected frames one place earlier (-1) or later (+1)."""
@@ -2312,7 +2361,7 @@ class PhotosPage(QWidget):
         b = self.favs.flipbook(book_id)
         if b is None:
             return
-        name = self.ask_text("Rename Flipbook", "Name:", b.name)
+        name = self.ask_text(T("Rename Flipbook"), "Name:", b.name)
         if name and name.strip():
             b.name = name.strip()
             self.favs.save_flipbook(b)
@@ -2324,8 +2373,8 @@ class PhotosPage(QWidget):
 
     def _delete_flipbook(self, book_id: str) -> None:
         b = self.favs.flipbook(book_id)
-        if b is None or not self.confirm("Delete Flipbook", f"Delete the flipbook “{b.name}”? Its photos are "
-                                                            f"kept."):
+        if b is None or not self.confirm(T("Delete Flipbook"),
+                                         T("Delete the flipbook “{name}”? Its photos are kept.").format(name=b.name)):
             return
         self.favs.delete_flipbook(book_id)
         if self.flip_book is not None and self.flip_book.id == book_id:
@@ -2411,7 +2460,8 @@ class PhotosPage(QWidget):
                 w.deleteLater()
         self.detail_rows = []
         for r, (name, text) in enumerate(rows):
-            head, value = _label(name, "rowHead"), _label("", "value", wrap=True)
+            # name stays the row's key ("Taken", "File"); the head shows it translated
+            head, value = _label(T(name), "rowHead"), _label("", "value", wrap=True)
             value.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)   # selectable, links
             value.setOpenExternalLinks(True)
             value.setText(text)
@@ -2427,7 +2477,7 @@ class PhotosPage(QWidget):
         if not any(k == "Taken" for k, _ in extra):
             d = earth_date(p.rover, p.sol)
             if d:
-                rows.append(("Earth Date", f"Around {fmt_date(d)}"))
+                rows.append(("Earth Date", T("Around {date}").format(date=fmt_date(d))))
         rows += extra
         # Read with the thumbnail or preview, on a background thread (opening the file here waited for the disk).
         rows.append(("Image Size", self.image_sizes.get(p.path, "…")))
@@ -2437,7 +2487,7 @@ class PhotosPage(QWidget):
                 size = os.path.getsize(p.path)
             except OSError:
                 size = None
-        rows.append(("File Size", fmt_file_size(size) if size is not None else "File not found"))
+        rows.append(("File Size", fmt_file_size(size) if size is not None else T("File not found")))
         rows.append(("File", p.name))         # its folder is the rover, sol and camera above (full path: tooltip)
         return rows
 
@@ -2451,7 +2501,7 @@ class PhotosPage(QWidget):
             self.preview.setPixmap(QPixmap())
             self.preview.setText("")
             self._set_detail_rows([])
-            self.detail_note.setText("Choose a photo to see its details.")
+            self.detail_note.setText(T("Choose a photo to see its details."))
             self.detail_note.setVisible(True)
             self._update_lookup_button()
             return
@@ -2491,9 +2541,9 @@ class PhotosPage(QWidget):
         if not (w.isdigit() and h.isdigit()):
             if not img.isNull() or key[0] != "preview":
                 return
-            text = "Unknown"                       # the preview couldn't read the file either
+            text = T("Unknown")                    # the preview couldn't read the file either
         else:
-            text = f"{int(w):,} × {int(h):,} pixels"
+            text = T("{w} × {h} pixels").format(w=f"{int(w):,}", h=f"{int(h):,}")
         if len(self.image_sizes) > 20_000:
             self.image_sizes.clear()
         self.image_sizes[path] = text
@@ -2506,7 +2556,7 @@ class PhotosPage(QWidget):
         if kind == "preview":
             if self.current is not None and self.current.path == path:
                 if img.isNull():
-                    self.preview.setText("Can't show this file")
+                    self.preview.setText(T("Can't show this file"))
                     return
                 pix = QPixmap.fromImage(img).scaled(self.preview.size() * self.preview.devicePixelRatioF(),
                                                     Qt.AspectRatioMode.KeepAspectRatio,
@@ -2519,7 +2569,7 @@ class PhotosPage(QWidget):
             while len(self.full_cache) > 6:
                 self.full_cache.popitem(last=False)
             if self.current is not None and self.current.path == path and self.stack.currentWidget() is self.full_page:
-                self.viewer.set_image(pix, "" if not pix.isNull() else "Can't show this file")
+                self.viewer.set_image(pix, "" if not pix.isNull() else T("Can't show this file"))
 
     # ---- full size -----------------------------------------------------------------------------------------
 
@@ -2547,12 +2597,12 @@ class PhotosPage(QWidget):
         self._sync_flip_ctx(p)                  # the flipbook bar's From and To: this photo's camera folder
         row = self.model.rows.get(p.path, 0)
         total = len(self.model.photos)
-        self.position.setText(f"{row + 1:,} of {total:,}")
+        self.position.setText(T("{n} of {total}").format(n=f"{row + 1:,}", total=f"{total:,}"))
         self.prev_btn.setEnabled(row > 0)
         self.next_btn.setEnabled(row < total - 1)
         pix = self.full_cache.get(p.path)
         if pix is not None:
-            self.viewer.set_image(pix, "" if not pix.isNull() else "Can't show this file")
+            self.viewer.set_image(pix, "" if not pix.isNull() else T("Can't show this file"))
         else:
             self.viewer.set_image(QPixmap(), "Loading…")
         for near in (row + 1, row - 1):          # the next and previous photo, so stepping is quick
@@ -2622,7 +2672,7 @@ class PhotosPage(QWidget):
                 self._insert_sol(p.sol)
             if self.view_key == (self.NEWEST,):
                 self.model.append(p)
-                self.grid_title.setText(f"Newest Downloads · {count_text(len(self.model.photos), 'photo')}")
+                self.grid_title.setText(f"{T('Newest Downloads')} · {count_text(len(self.model.photos), 'photo')}")
                 if self.stack.currentWidget() is self.empty:
                     self.stack.setCurrentWidget(self.grid)
                     self.grid.setCurrentIndex(self.model.index(0))

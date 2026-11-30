@@ -15,6 +15,7 @@ OPACITY_MIN = 30                         # View > Window Opacity goes from 30 % 
 @dataclass
 class Settings:
     folder: str = ""
+    language: str = ""                   # "en" or "es" (File > Settings > Language); "": not asked yet
     rovers: list[str] = field(default_factory=lambda: list(SUPPORTED_ROVERS))
     # Cameras the user unticked, per rover. Storing exclusions (not inclusions) means cameras Mars Vista adds
     # later are included by default.

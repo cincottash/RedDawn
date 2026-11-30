@@ -14,10 +14,16 @@ from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QImage, QImageReader, QPixmap
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget
 
+from language import T
 from photo_library import PhotoFile
 
 FPS_MIN, FPS_MAX = 1, 30
 KEEP_ALL = 150              # frames kept in memory for looping without reading them again; longer runs stream
+
+
+def speed_text(fps: float) -> str:
+    """"1 photo/s", "12 photos/s" (also "2.5 photos/s")."""
+    return (T("{n} photo/s") if fps == 1 else T("{n} photos/s")).format(n=f"{fps:g}")
 
 
 class FlipbookPlayer(QObject):
@@ -130,7 +136,7 @@ class FlipbookPlayer(QObject):
             self._waiting_for = i
         self.loader.request(self._key(p), p.path, self._size)
         if show:
-            self.status.emit("Loading…")
+            self.status.emit(T("Loading…"))
 
     def _skipped(self, p: PhotoFile, ref: str | None) -> bool:
         """Known to be unplayable: unreadable, or (with Skip Odd Sizes) read before and another size. A frame's
@@ -211,7 +217,7 @@ class FlipbookPlayer(QObject):
             if path in self.pix:
                 self._show(w)
             elif not self.playing:
-                self.status.emit("Can't show this file")
+                self.status.emit(T("Can't show this file"))
 
     def _reference_size(self) -> str | None:
         """The size the first readable frame has; with Same Size Only, other sizes are skipped."""
@@ -246,7 +252,7 @@ class FlipbookPlayer(QObject):
     def _show_status(self) -> None:
         if self.frames and self.index >= 0:
             shown, total = self.counter()
-            self.status.emit(f"Frame {shown:,} of {max(total, 1):,}")
+            self.status.emit(T("Frame {shown} of {total}").format(shown=f"{shown:,}", total=f"{max(total, 1):,}"))
 
     def _tick(self) -> None:
         n = len(self.frames)
@@ -268,7 +274,7 @@ class FlipbookPlayer(QObject):
             if p.path not in self.pix:   # not read yet: wait for it (a slow disk pauses, never skips)
                 self._waiting_for = None
                 self.loader.request(self._key(p), p.path, self._size)
-                self.status.emit(f"Loading frame {i + 1:,} of {n:,}…")
+                self.status.emit(T("Loading frame {shown} of {total}…").format(shown=f"{i + 1:,}", total=f"{n:,}"))
                 self._read_ahead()
                 return
             self._show(i)
@@ -289,13 +295,13 @@ class FlipbookBar(QWidget):
         lay.setContentsMargins(0, 4, 0, 0)
         lay.setSpacing(6)
         row1 = QHBoxLayout()
-        self.play_btn = QPushButton("▶  Play")
+        self.play_btn = QPushButton(T("▶  Play"))
         self.play_btn.setObjectName("primary")
-        self.play_btn.setToolTip("Play as a flipbook (P): the photos you selected, or this photo's whole camera "
-                                 "folder")
+        self.play_btn.setToolTip(T("Play as a flipbook (P): the photos you selected, or this photo's whole camera "
+                                 "folder"))
         row1.addWidget(self.play_btn)
         row1.addSpacing(10)
-        row1.addWidget(QLabel("Speed"))
+        row1.addWidget(QLabel(T("Speed")))
         self.speed = QSlider(Qt.Orientation.Horizontal)
         self.speed.setRange(FPS_MIN, FPS_MAX)
         self.speed.setValue(8)
@@ -303,18 +309,18 @@ class FlipbookBar(QWidget):
         row1.addWidget(self.speed)
         self.speed_label = QLabel("")
         self.speed_label.setObjectName("muted")
-        self.speed_label.setMinimumWidth(self.speed_label.fontMetrics().horizontalAdvance("30 photos/s") + 6)
+        self.speed_label.setMinimumWidth(self.speed_label.fontMetrics().horizontalAdvance(speed_text(30)) + 6)
         row1.addWidget(self.speed_label)
         row1.addSpacing(10)
-        self.loop_box = QCheckBox("Loop")
+        self.loop_box = QCheckBox(T("Loop"))
         self.loop_box.setChecked(True)
-        self.loop_box.setToolTip("Start again from the first photo after the last")
+        self.loop_box.setToolTip(T("Start again from the first photo after the last"))
         row1.addWidget(self.loop_box)
-        self.same_box = QCheckBox("Skip Odd Sizes")
+        self.same_box = QCheckBox(T("Skip Odd Sizes"))
         self.same_box.setChecked(True)
-        self.same_box.setToolTip("Skip photos that aren't the same size as the first one. NASA's folders often mix "
+        self.same_box.setToolTip(T("Skip photos that aren't the same size as the first one. NASA's folders often mix "
                                  "small thumbnails and cut-out parts in with the full photos, which makes the film "
-                                 "jump; untick it to play every photo")
+                                 "jump; untick it to play every photo"))
         row1.addWidget(self.same_box)
         row1.addStretch()
         self.status = QLabel("")
@@ -326,25 +332,25 @@ class FlipbookBar(QWidget):
         self.book_label.setObjectName("value")
         row2.addWidget(self.book_label)
         row2.addStretch()
-        self.reverse_btn = QPushButton("Reverse")
-        self.reverse_btn.setToolTip("Play the photos in the opposite order")
+        self.reverse_btn = QPushButton(T("Reverse"))
+        self.reverse_btn.setToolTip(T("Play the photos in the opposite order"))
         row2.addWidget(self.reverse_btn)
-        self.edit_btn = QPushButton("Edit Frames")
-        self.edit_btn.setToolTip("Show this flipbook's frames as thumbnails: Delete removes, Ctrl+C and Ctrl+V "
-                                 "copy and paste, right-click for more")
+        self.edit_btn = QPushButton(T("Edit Frames"))
+        self.edit_btn.setToolTip(T("Show this flipbook's frames as thumbnails: Delete removes, Ctrl+C and Ctrl+V "
+                                 "copy and paste, right-click for more"))
         row2.addWidget(self.edit_btn)
-        self.export_btn = QPushButton("Export…")
-        self.export_btn.setToolTip("Save these photos as an animated GIF or WebP file, as they play (order, speed, "
-                                   "loop and Skip Odd Sizes)")
+        self.export_btn = QPushButton(T("Export…"))
+        self.export_btn.setToolTip(T("Save these photos as an animated GIF or WebP file, as they play (order, speed, "
+                                   "loop and Skip Odd Sizes)"))
         row2.addWidget(self.export_btn)
-        self.save_btn = QPushButton("Save Flipbook…")
-        self.save_btn.setToolTip("Keep these photos, in this order, with the speed and options, under Flipbooks")
+        self.save_btn = QPushButton(T("Save Flipbook…"))
+        self.save_btn.setToolTip(T("Keep these photos, in this order, with the speed and options, under Flipbooks"))
         row2.addWidget(self.save_btn)
-        self.save_new_btn = QPushButton("Save as New…")
-        self.save_new_btn.setToolTip("Keep a copy of this flipbook under another name")
+        self.save_new_btn = QPushButton(T("Save as New…"))
+        self.save_new_btn.setToolTip(T("Keep a copy of this flipbook under another name"))
         row2.addWidget(self.save_new_btn)
-        self.delete_btn = QPushButton("Delete…")
-        self.delete_btn.setToolTip("Delete this flipbook (its photos are kept)")
+        self.delete_btn = QPushButton(T("Delete…"))
+        self.delete_btn.setToolTip(T("Delete this flipbook (its photos are kept)"))
         row2.addWidget(self.delete_btn)
         lay.addLayout(row2)
         self.speed.valueChanged.connect(self._show_speed)
@@ -352,16 +358,16 @@ class FlipbookBar(QWidget):
         self.set_book(None)
 
     def _show_speed(self, v: int) -> None:
-        self.speed_label.setText(f"{v} photo/s" if v == 1 else f"{v} photos/s")
+        self.speed_label.setText(speed_text(v))
 
     def set_playing(self, playing: bool) -> None:
-        self.play_btn.setText("❚❚  Pause" if playing else "▶  Play")
+        self.play_btn.setText(T("❚❚  Pause") if playing else T("▶  Play"))
         self.playing_changed.emit(playing)
 
     def set_book(self, name: str | None) -> None:
         """name: the saved flipbook shown (its changes are saved as they're made); None: photos not saved yet."""
         saved = name is not None
-        self.book_label.setText(f"Flipbook: {name}" if saved else "")
+        self.book_label.setText(T("Flipbook: {name}").format(name=name) if saved else "")
         self.book_label.setVisible(saved)
         self.save_btn.setVisible(not saved)
         self.edit_btn.setVisible(saved)

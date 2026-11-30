@@ -32,6 +32,8 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBo
 from api import SUPPORTED_ROVERS, ApiError, Cancelled, MarsVistaClient, load_api_key, save_api_key
 from photo_library import camera_name, rovers_in, sols_in
 from favorites import FAVORITES_FILE, FavoritesStore, parse_favorites_list
+import language
+from language import T
 from slow_moments import SlowMoments
 from photo_page import PhotosPage
 from pds import PdsClient, RequestCounter, RoverSources, is_pds_rover, latest_sol
@@ -73,17 +75,17 @@ ALL_ROVERS = SUPPORTED_ROVERS                        # Library status always sho
 # ---- formatting ------------------------------------------------------------------------------------------
 
 def fmt(n) -> str:
-    return "N/A" if n is None else f"{n:,}"
+    return T("N/A") if n is None else f"{n:,}"
 
 
 def count(n: int, word: str) -> str:
-    """A number with its unit, singular or plural: "1 sol", "2,514 photos"."""
-    return f"{n:,} {word}" + ("" if n == 1 else "s")
+    """A number with its unit, singular or plural: "1 sol", "2,514 photos" (in the language in use)."""
+    return language.count_text(n, word)
 
 
 def fmt_size(num_bytes) -> str:
     if num_bytes is None:
-        return "N/A"
+        return T("N/A")
     gb = num_bytes / 1024 ** 3
     return f"{gb:,.1f} GB" if gb >= 1 else f"{num_bytes / 1024 ** 2:,.0f} MB"
 
@@ -116,6 +118,12 @@ def fmt_rate(bytes_per_s: float, unit: str = "auto") -> str:
     return fmt_bytes(bytes_per_s, unit[:-2]) + "/s"
 
 
+def rover_range_line(rover: str, lo, hi, new_only: bool) -> str:
+    """The activity log's line as a rover's download begins: "== Curiosity: sols 0..4730 (new sols only)"."""
+    return f"== {rover}: " + T("sols {lo}..{hi}").format(lo=lo, hi=hi) + (" " + T("(new sols only)") if new_only
+                                                                         else "")
+
+
 def fmt_duration(seconds: float) -> str:
     seconds = max(0, int(seconds))
     h, rem = divmod(seconds, 3600)
@@ -129,10 +137,11 @@ def fmt_duration(seconds: float) -> str:
 
 def fmt_when(ts) -> str:
     if not ts:
-        return "never"
-    if time.strftime("%Y%m%d", time.localtime(ts)) == time.strftime("%Y%m%d"):
-        return time.strftime("today %H:%M", time.localtime(ts))
-    return time.strftime("%d %b %Y, %H:%M", time.localtime(ts))
+        return T("never")
+    t = time.localtime(ts)
+    if time.strftime("%Y%m%d", t) == time.strftime("%Y%m%d"):
+        return T("today {time}").format(time=time.strftime("%H:%M", t))
+    return f"{language.short_date(t.tm_mday, t.tm_mon, t.tm_year)}, {time.strftime('%H:%M', t)}"
 
 
 # ---- pause checkpoint ------------------------------------------------------------------------------------
@@ -470,6 +479,14 @@ def apply_theme(app: QApplication, t: dict, only=None) -> None:
                                        image: url({_check_icon(_is_light(t['accent_text']))}); }}
         QCheckBox::indicator:disabled {{ background: {t['track']}; border-color: {t['border']}; }}
         QCheckBox::indicator:checked:disabled {{ background: {t['muted']}; border-color: {t['muted']}; }}
+        QRadioButton {{ spacing: 8px; }}
+        QRadioButton::indicator {{ width: 14px; height: 14px; border: 1px solid {t['muted']}; border-radius: 8px;
+                                  background: {t['input']}; }}
+        QRadioButton::indicator:hover {{ border-color: {t['accent']}; }}
+        QRadioButton::indicator:checked {{ background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
+                                          stop:0 {t['accent_text']}, stop:0.35 {t['accent_text']},
+                                          stop:0.45 {t['accent']}, stop:1 {t['accent']});
+                                          border-color: {t['accent']}; }}
         QPushButton#pageTab {{ background: transparent; border: 1px solid transparent; border-radius: 6px;
                               padding: 5px 16px; color: {t['muted']}; font-weight: 600; }}
         QPushButton#pageTab:hover {{ color: {t['text']}; background: {t['track']}; }}
@@ -505,7 +522,8 @@ def card(title: str | None = None) -> tuple[QFrame, QVBoxLayout]:
     lay.setContentsMargins(16, 14, 16, 14)
     lay.setSpacing(8)
     if title:
-        lay.addWidget(label(title.upper(), "cardTitle"))
+        frame.setProperty("cardKey", title.upper())       # the English title stays the card's key
+        lay.addWidget(label(T(title).upper(), "cardTitle"))
     return frame, lay
 
 
@@ -575,7 +593,7 @@ class CameraPanel(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(26, 2, 0, 6)
         row = QHBoxLayout()
-        self.all_btn, self.none_btn = link_button("All"), link_button("None")
+        self.all_btn, self.none_btn = link_button(T("All")), link_button(T("None"))
         self.all_btn.clicked.connect(lambda: self._set_all(True))
         self.none_btn.clicked.connect(lambda: self._set_all(False))
         row.addWidget(self.all_btn)
@@ -631,7 +649,8 @@ def free_space_text(path: str) -> str:
     except OSError:
         return ""
     drive = os.path.splitdrive(probe)[0]
-    return f"{drive} has {fmt_size(free)} free" if drive else f"{fmt_size(free)} free"
+    return (T("{drive} has {size} free").format(drive=drive, size=fmt_size(free)) if drive else
+            T("{size} free").format(size=fmt_size(free)))
 
 
 def program_location() -> str:
@@ -661,62 +680,62 @@ class SetupDialog(QDialog):
         super().__init__(parent)
         self.first_run = first_run
         self.old_dir = current or standard_state_dir()
-        self.setWindowTitle("First-Time Setup" if first_run else "Change App Data Folder")
+        self.setWindowTitle(T("First-Time Setup") if first_run else T("Change App Data Folder"))
         self.setMinimumWidth(620)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 18, 22, 16)
         lay.setSpacing(8)
         if first_run:
-            lay.addWidget(label("Welcome to Red Dawn", "big"))
-            lay.addWidget(label("Choose where the app keeps its files. Each can be on any drive, and they don't "
-                                "have to be on the drive the program runs from.", "muted", wrap=True))
+            lay.addWidget(label(T("Welcome to Red Dawn"), "big"))
+            lay.addWidget(label(T("Choose where the app keeps its files. Each can be on any drive, and they don't "
+                                "have to be on the drive the program runs from."), "muted", wrap=True))
         start_dir = standard_state_dir() if first_run or not keeps_app_data() else self.old_dir
         self.data_edit, self.data_free, self.data_browse = self._folder_row(
-            lay, "App Data Folder",
-            "Settings, scan results, Mars Vista request counts and the list of photos unavailable at NASA. A few "
-            "megabytes.", start_dir)
-        self.nokeep_box = QCheckBox("Don't Keep App Data")
-        self.nokeep_box.setToolTip("Start fresh every time the app opens. Downloaded photos are always kept.")
+            lay, T("App Data Folder"),
+            T("Settings, scan results, Mars Vista request counts and the list of photos unavailable at NASA. A few "
+              "megabytes."), start_dir)
+        self.nokeep_box = QCheckBox(T("Don't Keep App Data"))
+        self.nokeep_box.setToolTip(T("Start fresh every time the app opens. Downloaded photos are always kept."))
         self.nokeep_box.setChecked(not first_run and not keeps_app_data())
         self.nokeep_box.toggled.connect(self._refresh)
         lay.addWidget(self.nokeep_box)
         self.nokeep_note = label(
-            "Nothing is kept between launches: settings, scan results, Mars Vista request counts and the list of "
+            T("Nothing is kept between launches: settings, scan results, Mars Vista request counts and the list of "
             "photos unavailable at NASA live in a temporary folder that's deleted when the app closes. Because "
             "request counts start at zero each time, the app can't keep you under Mars Vista's hourly and daily "
             "limits across restarts, and photos unavailable at NASA are tried again each run. Downloaded photos "
-            "are always kept.",
+            "are always kept."),
             "muted", wrap=True)
         self.nokeep_note.setProperty("tone", "warn")
         lay.addWidget(self.nokeep_note)
         self.photo_edit = self.photo_free = None
         if first_run:
             self.photo_edit, self.photo_free, _ = self._folder_row(
-                lay, "Photo Folder (Optional)",
-                "Where photos are saved. All four rovers come to several hundred gigabytes. You can also choose "
-                "or change this later in the main window.", "")
+                lay, T("Photo Folder (Optional)"),
+                T("Where photos are saved. All four rovers come to several hundred gigabytes. You can also choose "
+                  "or change this later in the main window."), "")
         self.has_old = has_old = any(os.path.isfile(os.path.join(self.old_dir, n)) for n in APP_DATA_FILES)
-        self.copy_box = QCheckBox("Copy Existing App Data")
+        self.copy_box = QCheckBox(T("Copy Existing App Data"))
         self.copy_box.setChecked(True)
-        self.copy_box.setToolTip("Copies settings, scan results, request counts, the list of photos unavailable "
+        self.copy_box.setToolTip(T("Copies settings, scan results, request counts, the list of photos unavailable "
                                  "at NASA, the photo details, and your favorites and flipbooks. The originals are "
-                                 "left where they are.")
+                                 "left where they are."))
         self.copy_box.setVisible(has_old)
         lay.addWidget(self.copy_box)
-        self.copy_from = label(f"From {self.old_dir}", "muted", wrap=True)     # the path, below its check box
+        self.copy_from = label(T("From {folder}").format(folder=self.old_dir), "muted", wrap=True)   # below its box
         self.copy_from.setContentsMargins(26, 0, 0, 0)
         self.copy_from.setVisible(has_old)
         lay.addWidget(self.copy_from)
-        info = [f"The program itself runs from {program_location()}.",
-                f"Your Mars Vista API key is kept in {KEY_STORE}, not in a file."]
+        info = [T("The program itself runs from {path}.").format(path=program_location()),
+                T("Your Mars Vista API key is kept in {store}, not in a file.").format(store=T(KEY_STORE))]
         if getattr(sys, "frozen", False) and os.name == "nt":       # the single .exe; an AppImage doesn't unpack
-            info.append("Each time it starts, the program unpacks itself into Windows' temporary folder (about "
-                        "90 MB); that copy is removed when it closes.")
+            info.append(T("Each time it starts, the program unpacks itself into Windows' temporary folder (about "
+                          "90 MB); that copy is removed when it closes."))
         lay.addWidget(label(" ".join(info), "muted", wrap=True))
         bb = QDialogButtonBox()
-        ok = bb.addButton("Continue" if first_run else "Save and Restart", QDialogButtonBox.ButtonRole.AcceptRole)
+        ok = bb.addButton(T("Continue") if first_run else T("Save and Restart"), QDialogButtonBox.ButtonRole.AcceptRole)
         ok.setObjectName("primary")
-        bb.addButton("Quit" if first_run else "Cancel", QDialogButtonBox.ButtonRole.RejectRole)
+        bb.addButton(T("Quit") if first_run else T("Cancel"), QDialogButtonBox.ButtonRole.RejectRole)
         bb.accepted.connect(self._accept)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
@@ -729,7 +748,7 @@ class SetupDialog(QDialog):
         edit = QLineEdit(value)
         edit.textChanged.connect(self._refresh)
         row.addWidget(edit, 1)
-        browse = QPushButton("Browse…")
+        browse = QPushButton(T("Browse…"))
         browse.clicked.connect(lambda: self._browse(edit))
         row.addWidget(browse)
         lay.addLayout(row)
@@ -740,7 +759,7 @@ class SetupDialog(QDialog):
 
     def _browse(self, edit: QLineEdit) -> None:
         start = edit.text().strip() or os.path.expanduser("~")
-        folder = choose_folder(self, "Choose Folder", start)
+        folder = choose_folder(self, T("Choose Folder"), start)
         if folder:
             edit.setText(os.path.normpath(folder))
 
@@ -777,12 +796,12 @@ class SetupDialog(QDialog):
             self.accept()
             return
         if not self.data_edit.text().strip():
-            QMessageBox.warning(self, "No Folder", "Choose a folder for the app's data.")
+            QMessageBox.warning(self, T("No Folder"), T("Choose a folder for the app's data."))
             return
         try:
             os.makedirs(self.data_dir(), exist_ok=True)
         except OSError as e:
-            QMessageBox.warning(self, "Couldn't Use the Folder", f"{self.data_dir()}\n\n{e}")
+            QMessageBox.warning(self, T("Couldn't Use the Folder"), f"{self.data_dir()}\n\n{e}")
             return
         self.accept()
 
@@ -924,7 +943,7 @@ class CardMover(QObject):
                 w.setToolTip("")
             else:
                 w.setCursor(Qt.CursorShape.OpenHandCursor)
-                w.setToolTip("Drag to move this card up or down (from its title or any empty part of it)")
+                w.setToolTip(T("Drag to move this card up or down (from its title or any empty part of it)"))
 
     def set_locked(self, locked: bool) -> None:
         """Lock Cards: no card can be dragged (one being dragged is still let go as usual)."""
@@ -1170,7 +1189,11 @@ class CardMover(QObject):
 
 
 def card_title(frame: QFrame) -> str:
-    """A card's title, as shown (for example "PROGRESS")."""
+    """A card's key: its title in English capitals (for example "PROGRESS"), whatever language it's shown in. The
+    saved card order and folded cards use it, so they stay when the language changes."""
+    key = frame.property("cardKey")
+    if key:
+        return key
     t = frame.findChild(QLabel, "cardTitle")
     return t.text() if t is not None else ""
 
@@ -1200,6 +1223,9 @@ class MainWindow(QMainWindow):
         # A paused download, kept in memory only: it lasts until Stop, a new Start, or closing the app.
         self.checkpoint: dict | None = None
         self.choice_actions: dict[str, list] = {}  # View menu: setting name -> [(value, action)]
+        # Language change: the question and the restart (replaced in tests, so no dialog opens and nothing starts)
+        self.ask_restart = self._ask_restart
+        self.restart_app = self._restart
         self.pds_requests = RequestCounter()      # NASA archive requests this session (no quota)
         self.limiter: FileLimiter | None = None   # the user's download limit, kept across Pause/Resume
         remove_old_pause_file()
@@ -1217,7 +1243,7 @@ class MainWindow(QMainWindow):
         self.last_summary = ""
         self.details_totals = None               # Get Details: (sols done, SolResult totals) so far
 
-        self.setWindowTitle("Red Dawn")
+        self.setWindowTitle(T("Red Dawn"))
         self.setMinimumSize(900, 560)
         # Open big enough to show everything without scrolling, but never larger than the screen.
         avail = app.primaryScreen().availableGeometry() if app.primaryScreen() else None
@@ -1246,8 +1272,8 @@ class MainWindow(QMainWindow):
         self._refresh_library()
         self._validate()
         if not keeps_app_data():
-            self._log("App data isn't kept between launches; settings and counts start fresh each time "
-                      "(File > Settings > Change App Data Folder to keep them).")
+            self._log(T("App data isn't kept between launches; settings and counts start fresh each time "
+                      "(File > Settings > Change App Data Folder to keep them)."))
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._tick)
@@ -1269,26 +1295,26 @@ class MainWindow(QMainWindow):
         header.setObjectName("header")
         hl = QHBoxLayout(header)
         hl.setContentsMargins(20, 12, 20, 12)
-        hl.addWidget(label("Red Dawn", "appTitle"))
+        hl.addWidget(label(T("Red Dawn"), "appTitle"))
         hl.addSpacing(24)
         # The two pages: downloading, and looking through the photos
         self.page_buttons: dict[str, QPushButton] = {}
         for name, tip in (("Download", "Download photos and check the folder (Ctrl+1)"),
                           ("Photos", "Look through the downloaded photos (Ctrl+2)")):
-            b = QPushButton(name)
+            b = QPushButton(T(name))               # name stays the page's key; the button shows it translated
             b.setObjectName("pageTab")
             b.setCheckable(True)
-            b.setToolTip(tip)
+            b.setToolTip(T(tip))
             b.clicked.connect(lambda _=False, n=name: self._show_page(n))
             self.page_buttons[name] = b
             hl.addWidget(b)
         hl.addStretch()
         # Lock Cards: in plain sight (not in a menu), for the Download page's cards (the user, 2026-11-28)
-        self.lock_cards_box = QCheckBox("Lock Cards")
-        self.lock_cards_box.setToolTip("Keep the cards where they are: dragging them does nothing while this is on")
+        self.lock_cards_box = QCheckBox(T("Lock Cards"))
+        self.lock_cards_box.setToolTip(T("Keep the cards where they are: dragging them does nothing while this is on"))
         hl.addWidget(self.lock_cards_box)
         hl.addSpacing(16)
-        self.pill = label("● Mars Vista: not connected", "pill")
+        self.pill = label(T("● Mars Vista: not connected"), "pill")
         self.pill.setProperty("tone", "idle")
         hl.addWidget(self.pill)
         outer.addWidget(header)
@@ -1364,8 +1390,8 @@ class MainWindow(QMainWindow):
         bottom.setObjectName("bottomBar")
         bl = QHBoxLayout(bottom)
         bl.setContentsMargins(20, 10, 20, 10)
-        self.preview_btn = QPushButton("Preview")
-        self.preview_btn.setToolTip("Estimate what a download would add, without downloading anything")
+        self.preview_btn = QPushButton(T("Preview"))
+        self.preview_btn.setToolTip(T("Estimate what a download would add, without downloading anything"))
         self.preview_btn.clicked.connect(self._preview)
         bl.addWidget(self.preview_btn)
         # On the Photos page: what the download or scan is doing, since the Progress card isn't in view
@@ -1377,23 +1403,23 @@ class MainWindow(QMainWindow):
         self.start_hint = label("", "muted")             # why Start is greyed out, when it is
         self.start_hint.setProperty("tone", "warn")
         bl.addWidget(self.start_hint)
-        self.pause_btn = QPushButton("Pause")
-        self.pause_btn.setToolTip("Finish the photos in progress and remember where the download is, so Resume "
-                                  "continues from the same sol without re-checking earlier sols")
+        self.pause_btn = QPushButton(T("Pause"))
+        self.pause_btn.setToolTip(T("Finish the photos in progress and remember where the download is, so Resume "
+                                  "continues from the same sol without re-checking earlier sols"))
         self.pause_btn.setEnabled(False)
         self.pause_btn.clicked.connect(self._pause)
         bl.addWidget(self.pause_btn)
-        self.stop_btn = QPushButton("Stop")
+        self.stop_btn = QPushButton(T("Stop"))
         self.stop_btn.setEnabled(False)
         self.stop_btn.clicked.connect(self._stop)
         bl.addWidget(self.stop_btn)
-        self.start_btn = QPushButton("▶  Start")
+        self.start_btn = QPushButton(T("▶  Start"))
         self.start_btn.setObjectName("primary")
         self.start_btn.setMinimumWidth(130)
         self.start_btn.clicked.connect(self._start_download)
         bl.addWidget(self.start_btn)
         # On the Photos page the main button plays the flipbook (Start and Preview belong to the Download page)
-        self.play_btn = QPushButton("▶  Play")
+        self.play_btn = QPushButton(T("▶  Play"))
         self.play_btn.setObjectName("primary")
         self.play_btn.setMinimumWidth(130)
         self.play_btn.setVisible(False)
@@ -1404,20 +1430,20 @@ class MainWindow(QMainWindow):
         frame, lay = card("Photo Folder")
         row = QHBoxLayout()
         self.folder_edit = QLineEdit()
-        self.folder_edit.setPlaceholderText("Choose where photos are saved")
+        self.folder_edit.setPlaceholderText(T("Choose where photos are saved"))
         self.folder_edit.textChanged.connect(self._folder_changed)
         row.addWidget(self.folder_edit, 1)
-        browse = QPushButton("Browse…")
+        browse = QPushButton(T("Browse…"))
         browse.clicked.connect(self._browse)
         row.addWidget(browse)
         lay.addLayout(row)
-        self.folder_hint = label("This folder doesn't exist yet. Start, Quick Scan, Full Check or Open Folder "
-                                 "will offer to create it.", "muted", wrap=True)
+        self.folder_hint = label(T("This folder doesn't exist yet. Start, Quick Scan, Full Check or Open Folder "
+                                 "will offer to create it."), "muted", wrap=True)
         self.folder_hint.setProperty("tone", "warn")
         self.folder_hint.setVisible(False)
         lay.addWidget(self.folder_hint)
         row2 = QHBoxLayout()
-        self.open_btn = link_button("Open Folder")
+        self.open_btn = link_button(T("Open Folder"))
         self.open_btn.clicked.connect(self._open_folder)
         row2.addWidget(self.open_btn)
         row2.addStretch()
@@ -1430,15 +1456,15 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout()
         self.key_edit = QLineEdit()
         self.key_edit.setEchoMode(QLineEdit.EchoMode.Password)
-        self.key_edit.setPlaceholderText("Paste your Mars Vista API key")
+        self.key_edit.setPlaceholderText(T("Paste your Mars Vista API key"))
         self.key_edit.textChanged.connect(self._validate)
         self.key_edit.editingFinished.connect(self._key_edited)
         row.addWidget(self.key_edit, 1)
-        self.show_key = QPushButton("Show")
+        self.show_key = QPushButton(T("Show"))
         self.show_key.setCheckable(True)
         self.show_key.toggled.connect(lambda on: (
             self.key_edit.setEchoMode(QLineEdit.EchoMode.Normal if on else QLineEdit.EchoMode.Password),
-            self.show_key.setText("Hide" if on else "Show")))
+            self.show_key.setText(T("Hide") if on else T("Show"))))
         row.addWidget(self.show_key)
         lay.addLayout(row)
         self.key_hint = label("", "muted", wrap=True)
@@ -1458,7 +1484,7 @@ class MainWindow(QMainWindow):
             row = QHBoxLayout()
             box = QCheckBox(name)
             if is_pds_rover(name):
-                box.setToolTip("Photos come from NASA's Planetary Data System archive (no Mars Vista requests).")
+                box.setToolTip(T("Photos come from NASA's Planetary Data System archive (no Mars Vista requests)."))
             box.toggled.connect(lambda _=False, n=name: self._rover_toggled(n))
             box.toggled.connect(self._validate)
             row.addWidget(box)
@@ -1467,7 +1493,7 @@ class MainWindow(QMainWindow):
             status.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
             row.addWidget(status, 1)
             lay.addLayout(row)
-            toggle = link_button("Cameras ▸")
+            toggle = link_button(T("Cameras ▸"))
             toggle.clicked.connect(lambda _=False, n=name: self._toggle_cameras(n))
             trow = QHBoxLayout()
             trow.setContentsMargins(26, 0, 0, 0)
@@ -1484,16 +1510,16 @@ class MainWindow(QMainWindow):
 
     def _build_options_card(self) -> None:
         frame, lay = card("Options")
-        self.check_existing = QCheckBox("Check Existing Sols for Missing Photos")
-        self.check_existing.setToolTip("On: start at sol 0 and fill gaps in sols you already have (slower).\n"
-                                       "Off: only download sols after the last one in the folder.")
+        self.check_existing = QCheckBox(T("Check Existing Sols for Missing Photos"))
+        self.check_existing.setToolTip(T("On: start at sol 0 and fill gaps in sols you already have (slower).\n"
+                                       "Off: only download sols after the last one in the folder."))
         lay.addWidget(self.check_existing)
-        lay.addWidget(label("Slower. Turn off if your existing sols are complete and you only want new ones.",
+        lay.addWidget(label(T("Slower. Turn off if your existing sols are complete and you only want new ones."),
                             "muted", wrap=True))
         row = QHBoxLayout()
-        row.addWidget(label("Sols"))
+        row.addWidget(label(T("Sols")))
         self.sol_from, self.sol_to = QLineEdit(), QLineEdit()
-        for edit, hint in ((self.sol_from, "From"), (self.sol_to, "To")):
+        for edit, hint in ((self.sol_from, T("From")), (self.sol_to, T("To"))):
             edit.setPlaceholderText(hint)
             edit.setValidator(QIntValidator(0, 100000))
             edit.setFixedWidth(80)
@@ -1502,11 +1528,11 @@ class MainWindow(QMainWindow):
         row.addWidget(self.sol_to)
         row.addStretch()
         lay.addLayout(row)
-        lay.addWidget(label("Leave blank for all sols.", "muted"))
+        lay.addWidget(label(T("Leave blank for all sols."), "muted"))
         lim = QHBoxLayout()
-        self.limit_box = QCheckBox("Limit Downloads")
-        self.limit_box.setToolTip("Download at most this many photos in any rolling minute, hour or day. When the "
-                                  "limit is reached the download waits, then continues by itself.")
+        self.limit_box = QCheckBox(T("Limit Downloads"))
+        self.limit_box.setToolTip(T("Download at most this many photos in any rolling minute, hour or day. When the "
+                                  "limit is reached the download waits, then continues by itself."))
         self.limit_box.toggled.connect(self._validate)
         # A plain number field like the sol boxes (a spin box without arrows collapses under the style sheet).
         self.limit_files = QLineEdit("500")
@@ -1515,23 +1541,23 @@ class MainWindow(QMainWindow):
         self.limit_files.editingFinished.connect(lambda: self.limit_files.setText(str(self._limit_value())))
         self.limit_period = QComboBox()
         for period in PERIODS:                    # shown in title case; the saved value stays "minute" / "hour" / "day"
-            self.limit_period.addItem(f"Per {period.title()}", period)
+            self.limit_period.addItem(T(f"Per {period.title()}"), period)    # "Per Minute", "Per Hour", "Per Day"
         # Both stay editable; typing a number or choosing a period turns the limit on (the box turns it off).
         self.limit_files.textEdited.connect(lambda _text: self.limit_box.setChecked(True))
         self.limit_period.activated.connect(lambda _index: self.limit_box.setChecked(True))
         lim.addWidget(self.limit_box)
         lim.addWidget(self.limit_files)
-        lim.addWidget(label("Photos"))
+        lim.addWidget(label(T("Photos")))
         lim.addWidget(self.limit_period)
         lim.addStretch()
         lay.addLayout(lim)
-        self.adv_toggle = link_button("Advanced ▸")
+        self.adv_toggle = link_button(T("Advanced ▸"))
         self.adv_toggle.clicked.connect(self._toggle_advanced)
         lay.addWidget(self.adv_toggle)
         self.adv = QWidget()
         al = QHBoxLayout(self.adv)
         al.setContentsMargins(0, 0, 0, 0)
-        al.addWidget(label("Parallel Downloads"))
+        al.addWidget(label(T("Parallel Downloads")))
         self.workers = NumberChoice(1, 16)       # a dropdown: the style sheet hides a spin box's arrow buttons
         al.addWidget(self.workers)
         al.addStretch()
@@ -1547,14 +1573,15 @@ class MainWindow(QMainWindow):
 
     def _build_library_card(self) -> QFrame:
         frame, lay = card()
+        frame.setProperty("cardKey", "LIBRARY STATUS")
         head = QHBoxLayout()
-        head.addWidget(label("LIBRARY STATUS", "cardTitle"))
+        head.addWidget(label(T("Library Status").upper(), "cardTitle"))
         head.addStretch()
-        self.scanned_label = label("Not scanned yet", "muted")
+        self.scanned_label = label(T("Not scanned yet"), "muted")
         head.addWidget(self.scanned_label)
         lay.addLayout(head)
-        self.outdated_note = label("These numbers were counted before your last download, so they don't include "
-                                   "the photos it added. Click Quick Scan to update them.", "muted", wrap=True)
+        self.outdated_note = label(T("These numbers were counted before your last download, so they don't include "
+                                   "the photos it added. Click Quick Scan to update them."), "muted", wrap=True)
         self.outdated_note.setProperty("tone", "warn")
         self.outdated_note.setVisible(False)
         lay.addWidget(self.outdated_note)
@@ -1570,23 +1597,23 @@ class MainWindow(QMainWindow):
         for c, rover in enumerate(ALL_ROVERS, 1):
             self.lib_heads[rover] = label(rover, "colHead")
             grid.addWidget(self.lib_heads[rover], 0, c)
-        tip = ("Only sols that have photos are counted. Sol numbers count every Mars day since landing, but on some "
-               "days the rover sent back no images (for example during solar conjunction, when the Sun blocks "
-               "communication with Earth).")
+        tip = T("Only sols that have photos are counted. Sol numbers count every Mars day since landing, but on some "
+                "days the rover sent back no images (for example during solar conjunction, when the Sun blocks "
+                "communication with Earth).")
         # Shown on the "To Download" row, to the right of the last rover column.
-        self.lib_note = label("Not every sol has photos, so this can be fewer than the latest sol.", "muted",
+        self.lib_note = label(T("Not every sol has photos, so this can be fewer than the latest sol."), "muted",
                               wrap=True, min_width=170)
         self.lib_note.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.lib_note.setToolTip(tip)
         note_col = len(ALL_ROVERS) + 1
         r = 1
         for title, rows in sections:
-            grid.addWidget(label(title, "section"), r, 0, 1, len(ALL_ROVERS) + 1)
+            grid.addWidget(label(T(title.title()).upper(), "section"), r, 0, 1, len(ALL_ROVERS) + 1)
             r += 1
-            for row_name in rows:
-                grid.addWidget(label("   " + row_name, "rowHead"), r, 0)
+            for row_name in rows:                   # row_name stays the key; the row shows it translated
+                grid.addWidget(label("   " + T(row_name), "rowHead"), r, 0)
                 for c, rover in enumerate(ALL_ROVERS, 1):
-                    cell = label("N/A", "value")
+                    cell = label(T("N/A"), "value")
                     self.lib_cells[(row_name, rover)] = cell
                     grid.addWidget(cell, r, c)
                 if row_name == "To Download":
@@ -1597,15 +1624,15 @@ class MainWindow(QMainWindow):
                 r += 1
         grid.setColumnStretch(note_col, 1)
         lay.addLayout(grid)
-        self.lib_hint = label("Click Quick Scan to check this folder.", "muted")
+        self.lib_hint = label(T("Click Quick Scan to check this folder."), "muted")
         lay.addWidget(self.lib_hint)
         btns = QHBoxLayout()
         btns.addStretch()
-        self.quick_btn = QPushButton("Quick Scan")
-        self.quick_btn.setToolTip("Count what's on disk and compare with Mars Vista (2 API requests)")
+        self.quick_btn = QPushButton(T("Quick Scan"))
+        self.quick_btn.setToolTip(T("Count what's on disk and compare with Mars Vista (2 API requests)"))
         self.quick_btn.clicked.connect(self._quick_scan)
-        self.full_btn = QPushButton("Full Check…")
-        self.full_btn.setToolTip("Also find gaps in existing sols (about one API request per sol on disk)")
+        self.full_btn = QPushButton(T("Full Check…"))
+        self.full_btn.setToolTip(T("Also find gaps in existing sols (about one API request per sol on disk)"))
         self.full_btn.clicked.connect(self._full_check)
         btns.addWidget(self.quick_btn)
         btns.addWidget(self.full_btn)
@@ -1614,7 +1641,7 @@ class MainWindow(QMainWindow):
 
     def _build_progress_card(self) -> QFrame:
         frame, lay = card("Progress")
-        self.phase = label("Idle", "big")
+        self.phase = label(T("Idle"), "big")
         lay.addWidget(self.phase)
         self.bar = QProgressBar()
         self.bar.setTextVisible(False)
@@ -1645,8 +1672,9 @@ class MainWindow(QMainWindow):
                              "two minutes, and with a download limit on, from how many photos sols need at the "
                              "limit's pace. It changes when the download moves from sols you already have to new "
                              "ones. While waiting for a limit, it counts down."}
-        for name, r, c in items:
-            head = label(name, "rowHead")
+        tips = {name: T(tip) for name, tip in tips.items()}
+        for name, r, c in items:                    # name stays the counter's key; its head shows it translated
+            head = label(T(name), "rowHead")
             head.setToolTip(tips.get(name, ""))
             self.counter_heads[name] = head
             grid.addWidget(head, r, c)
@@ -1662,7 +1690,7 @@ class MainWindow(QMainWindow):
         self.summary = label("", wrap=True)
         self.summary.setVisible(False)
         srow.addWidget(self.summary, 1)
-        self.problems_btn = link_button("Show Problems")
+        self.problems_btn = link_button(T("Show Problems"))
         self.problems_btn.setVisible(False)
         self.problems_btn.clicked.connect(self._show_problems)
         srow.addWidget(self.problems_btn)
@@ -1677,15 +1705,15 @@ class MainWindow(QMainWindow):
         self.latest_thumb.setFixedSize(LATEST_THUMB, LATEST_THUMB)
         self.latest_thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.latest_thumb.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.latest_thumb.setToolTip("Show this photo on the Photos page")
+        self.latest_thumb.setToolTip(T("Show this photo on the Photos page"))
         self.latest_thumb.mousePressEvent = lambda _e: self._show_latest_photo()
         lr.addWidget(self.latest_thumb)
         texts = QVBoxLayout()
         texts.setSpacing(2)
-        texts.addWidget(label("Latest Photo", "rowHead"))
+        texts.addWidget(label(T("Latest Photo"), "rowHead"))
         self.latest_text = label("", "value", wrap=True)
         texts.addWidget(self.latest_text)
-        self.latest_link = link_button("Show on Photos Page")
+        self.latest_link = link_button(T("Show on Photos Page"))
         self.latest_link.clicked.connect(self._show_latest_photo)
         texts.addWidget(self.latest_link, 0, Qt.AlignmentFlag.AlignLeft)
         texts.addStretch(1)
@@ -1708,7 +1736,7 @@ class MainWindow(QMainWindow):
         self.hour_lbl, self.day_lbl = label("", "value"), label("", "value")
         for r, (name, bar, lbl) in enumerate((("This Hour", self.hour_bar, self.hour_lbl),
                                               ("Today", self.day_bar, self.day_lbl))):
-            grid.addWidget(label(name, "rowHead"), r, 0)
+            grid.addWidget(label(T(name), "rowHead"), r, 0)
             grid.addWidget(bar, r, 1)
             lbl.setMinimumWidth(150)
             lbl.setAlignment(Qt.AlignmentFlag.AlignRight)
@@ -1717,14 +1745,14 @@ class MainWindow(QMainWindow):
         lay.addLayout(grid)
         # Spirit and Opportunity come from NASA's archive, which has no quota, so it gets a count, not a meter.
         nasa = QHBoxLayout()
-        nasa.addWidget(label("NASA Archive", "rowHead"))
+        nasa.addWidget(label(T("NASA Archive"), "rowHead"))
         nasa.addStretch()
         self.pds_lbl = label("", "value")
         nasa.addWidget(self.pds_lbl)
         lay.addLayout(nasa)
-        tip = ("Mars Vista counts toward its limits (Curiosity, Perseverance). Spirit and Opportunity come from "
-               "NASA's PDS archive, which needs no key and has no request limit; its requests are counted here "
-               "only so you can see them. Photo files themselves come from NASA and aren't counted.")
+        tip = T("Mars Vista counts toward its limits (Curiosity, Perseverance). Spirit and Opportunity come from "
+                "NASA's PDS archive, which needs no key and has no request limit; its requests are counted here "
+                "only so you can see them. Photo files themselves come from NASA and aren't counted.")
         frame.setToolTip(tip)
         self.banner = QFrame()
         self.banner.setObjectName("banner")
@@ -1770,8 +1798,8 @@ class MainWindow(QMainWindow):
                 body_lay.addItem(item)
                 body_lay.setStretch(body_lay.count() - 1, stretch)
         lay.addWidget(body, 1)
-        toggle = link_button("Hide ▾")
-        name = title.text()
+        toggle = link_button(T("Hide ▾"))
+        name = card_title(frame)                    # the English key, so folded cards stay folded in any language
         toggle.clicked.connect(lambda: self._set_card_open(name, not self.foldable[name][1].isVisibleTo(frame)))
         head.addWidget(toggle)
         self.foldable[name] = (frame, body, toggle)
@@ -1800,7 +1828,7 @@ class MainWindow(QMainWindow):
     def _set_card_open(self, name: str, open_: bool, save: bool = True) -> None:
         frame, body, toggle = self.foldable[name]
         body.setVisible(open_)
-        toggle.setText("Hide ▾" if open_ else "Show ▴")
+        toggle.setText(T("Hide ▾") if open_ else T("Show ▴"))
         frame.setSizePolicy(QSizePolicy.Policy.Preferred,
                             QSizePolicy.Policy.Preferred if open_ else QSizePolicy.Policy.Maximum)
         folded = [n for n in self.settings.collapsed_cards if n != name] + ([] if open_ else [name])
@@ -1824,10 +1852,11 @@ class MainWindow(QMainWindow):
 
     def _build_activity_card(self) -> QFrame:
         frame, lay = card()
+        frame.setProperty("cardKey", "ACTIVITY")
         head = QHBoxLayout()
-        head.addWidget(label("ACTIVITY", "cardTitle"))
+        head.addWidget(label(T("Activity").upper(), "cardTitle"))
         head.addStretch()
-        self.log_toggle = link_button("Hide ▾")
+        self.log_toggle = link_button(T("Hide ▾"))
         self.log_toggle.clicked.connect(self._toggle_log)
         head.addWidget(self.log_toggle)
         lay.addLayout(head)
@@ -1890,7 +1919,7 @@ class MainWindow(QMainWindow):
         try:
             self.settings.save(SETTINGS_PATH)
         except OSError as e:
-            self._log(f"Could not save settings: {e}")
+            self._log(T("Could not save settings: {error}").format(error=e))
 
     def _save_key(self) -> None:
         key = self.key_edit.text().strip()
@@ -1899,7 +1928,8 @@ class MainWindow(QMainWindow):
         try:
             save_api_key(key)
         except Exception as e:  # noqa: BLE001
-            self._log(f"Could not save the API key to Credential Manager ({e}); it will be used for this session.")
+            self._log(T("Could not save the API key to Credential Manager ({error}); it will be used for this "
+                        "session.").format(error=e))
 
     # ---- validation and state ----------------------------------------------------------------------------
 
@@ -1925,28 +1955,31 @@ class MainWindow(QMainWindow):
         idle = self.mode == "idle"
         rovers_ok = bool(self._selected_rovers())
         ready = folder_given and key_ok and rovers_ok
-        missing = [text for ok, text in ((folder_given, "choose a photo folder"), (key_ok, "paste your API key"),
-                                         (rovers_ok, "tick at least one rover")) if not ok]
-        listed = ", ".join(missing[:-1]) + " and " + missing[-1] if len(missing) > 1 else "".join(missing)
-        why = f"To start, {listed}." if idle and missing and not self.checkpoint else ""
+        needs = [(ok, key) for ok, key in ((folder_given, "folder"), (key_ok, "key"), (rovers_ok, "rovers"))]
+        wording = {"folder": T("choose a photo folder"), "key": T("paste your API key"),
+                   "rovers": T("tick at least one rover")}
+        missing = [wording[key] for ok, key in needs if not ok]
+        listed = (", ".join(missing[:-1]) + T(" and ") + missing[-1]) if len(missing) > 1 else "".join(missing)
+        why = T("To start, {what}.").format(what=listed) if idle and missing and not self.checkpoint else ""
         self.start_hint.setText(why)
         self.start_hint.setVisible(bool(why))
         self.start_btn.setToolTip(why)
-        self.quick_btn.setToolTip(why or "Count what's on disk and compare with Mars Vista (2 API requests)")
-        self.full_btn.setToolTip(why or "Also find gaps in existing sols (about one API request per sol on disk)")
+        self.quick_btn.setToolTip(why or T("Count what's on disk and compare with Mars Vista (2 API requests)"))
+        self.full_btn.setToolTip(why or T("Also find gaps in existing sols (about one API request per sol on disk)"))
+        for_preview = [wording[key] for ok, key in needs if not ok and key != "folder"]
         self.preview_btn.setToolTip(
-            "Estimate what a download would add, without downloading anything" if key_ok and rovers_ok else
-            "To preview, " + ", ".join(t for t in missing if t != "choose a photo folder") + ".")
+            T("Estimate what a download would add, without downloading anything") if key_ok and rovers_ok else
+            T("To preview, {what}.").format(what=", ".join(for_preview)))
         self.start_btn.setEnabled(idle and (ready or bool(self.checkpoint)))
-        self.start_btn.setText("▶  Resume" if self.checkpoint else "▶  Start")
+        self.start_btn.setText(T("▶  Resume") if self.checkpoint else T("▶  Start"))
         self.preview_btn.setEnabled(idle and key_ok and rovers_ok)
         self.quick_btn.setEnabled(idle and ready)
         self.full_btn.setEnabled(idle and ready)
         downloading = self.mode == "download" and not self.cancel.is_set()
         self.pause_btn.setEnabled(downloading)
         self.stop_btn.setEnabled((not idle and not self.cancel.is_set()) or (idle and bool(self.checkpoint)))
-        self.stop_btn.setToolTip("End the paused download. Finished photos are kept." if idle and self.checkpoint else
-                                 "End this run. Finished photos are kept; the next Start begins from the start.")
+        self.stop_btn.setToolTip(T("End the paused download. Finished photos are kept.") if idle and self.checkpoint else
+                                 T("End this run. Finished photos are kept; the next Start begins from the start."))
         self.open_btn.setEnabled(folder_given)
         for w in self.locked:
             w.setEnabled(idle)
@@ -1971,20 +2004,20 @@ class MainWindow(QMainWindow):
         self.pause_btn.setVisible(not on_photos or self.mode == "download")
         self.stop_btn.setVisible(not on_photos or not idle)
         task = self.TASK_NAMES.get(self.mode, "")
-        self.pause_btn.setText("Pause Download" if on_photos else "Pause")
-        self.stop_btn.setText(f"Stop {task}" if on_photos and task else "Stop")
+        self.pause_btn.setText(T("Pause Download") if on_photos else T("Pause"))
+        self.stop_btn.setText(T(f"Stop {task}") if on_photos and task else T("Stop"))     # "Stop Download"…
         if on_photos:
             self._update_play_button()
 
     def _update_play_button(self) -> None:
         pp = self.photos_page
         playing = pp.player.playing
-        self.play_btn.setText("❚❚  Pause" if playing else "▶  Play")
+        self.play_btn.setText(T("❚❚  Pause") if playing else T("▶  Play"))
         self.play_btn.setEnabled(playing or pp.current is not None)
-        self.play_btn.setToolTip("Pause the flipbook (P)" if playing else
-                                 "Play as a flipbook (P): the photos you selected, the flipbook shown, or this "
-                                 "photo's whole camera folder" if pp.current is not None else
-                                 "Choose a photo, or select several, to play them as a flipbook")
+        self.play_btn.setToolTip(T("Pause the flipbook (P)") if playing else
+                                 T("Play as a flipbook (P): the photos you selected, the flipbook shown, or this "
+                                 "photo's whole camera folder") if pp.current is not None else
+                                 T("Choose a photo, or select several, to play them as a flipbook"))
 
     def _set_mode(self, mode: str) -> None:
         self.mode = mode
@@ -2026,7 +2059,7 @@ class MainWindow(QMainWindow):
     def _explain_api_error(e: ApiError) -> str:
         text = str(e)
         if "HTTP 401" in text or "HTTP 403" in text:
-            return "Mars Vista didn't accept the API key. Check it and try again."
+            return T("Mars Vista didn't accept the API key. Check it and try again.")
         return text
 
     def _load_rover_info(self) -> None:
@@ -2041,14 +2074,14 @@ class MainWindow(QMainWindow):
             except ApiError as e:
                 self._post("api_error", self._explain_api_error(e))
             except Exception as e:  # noqa: BLE001 - offline etc.
-                self._post("api_error", f"Couldn't reach Mars Vista: {e}")
+                self._post("api_error", T("Couldn't reach Mars Vista: {error}").format(error=e))
 
         threading.Thread(target=fetch, daemon=True).start()
 
     # ---- actions -----------------------------------------------------------------------------------------
 
     def _browse(self) -> None:
-        folder = choose_folder(self, "Choose Photo Folder",self._folder() or os.path.expanduser("~"))
+        folder = choose_folder(self, T("Choose Photo Folder"), self._folder() or os.path.expanduser("~"))
         if folder:
             self.folder_edit.setText(os.path.normpath(folder))
 
@@ -2109,16 +2142,18 @@ class MainWindow(QMainWindow):
             panel = self.camera_panels[name]
             arrow = "▾" if panel.isVisible() else "▸"
             on, total = panel.counts()
-            toggle.setText(f"Cameras {arrow}  ({on} of {total})" if total else f"Cameras {arrow}  (Loading…)")
+            toggle.setText(f"{T('Cameras')} {arrow}  " +
+                           (T("({on} of {total})").format(on=on, total=total) if total else f"({T('Loading…')})"))
 
     def _toggle_advanced(self) -> None:
         self.adv.setVisible(not self.adv.isVisible())
-        self.adv_toggle.setText("Advanced ▾" if self.adv.isVisible() else "Advanced ▸")
+        self.adv_toggle.setText(T("Advanced ▾") if self.adv.isVisible() else T("Advanced ▸"))
 
     def _set_verbose(self, on: bool) -> None:
         self.settings.verbose_log = on
         self._save_settings()
-        self._log("Detailed activity log " + ("on: every sol and photo is listed." if on else "off."))
+        self._log(T("Detailed activity log on: every sol and photo is listed.") if on else
+                  T("Detailed activity log off."))
 
     def _detail(self, message: str) -> None:
         """Extra log lines for the detailed activity log (from the download thread; checked live)."""
@@ -2134,8 +2169,8 @@ class MainWindow(QMainWindow):
         self.log_view.setVisible(visible)
         self.activity_card.setSizePolicy(QSizePolicy.Policy.Preferred,
                                          QSizePolicy.Policy.Preferred if visible else QSizePolicy.Policy.Maximum)
-        self.log_toggle.setText("Hide ▾" if visible else "Show ▴")
-        self.log_toggle.setToolTip("" if visible else "Show the activity log (also under View > Show Activity Log)")
+        self.log_toggle.setText(T("Hide ▾") if visible else T("Show ▴"))
+        self.log_toggle.setToolTip("" if visible else T("Show the activity log (also under View > Show Activity Log)"))
         if hasattr(self, "act_log") and self.act_log.isChecked() != visible:
             self.act_log.setChecked(visible)
         self.settings.show_log = visible
@@ -2146,24 +2181,24 @@ class MainWindow(QMainWindow):
 
     def _build_menus(self) -> None:
         mb = self.menuBar()
-        file_m = mb.addMenu("&File")
-        download_m = mb.addMenu("&Download")
-        view_m = mb.addMenu("&View")
-        help_m = mb.addMenu("&Help")
+        file_m = mb.addMenu(T("&File"))
+        download_m = mb.addMenu(T("&Download"))
+        view_m = mb.addMenu(T("&View"))
+        help_m = mb.addMenu(T("&Help"))
 
-        self.act_choose = file_m.addAction("Choose Photo Folder…")
+        self.act_choose = file_m.addAction(T("Choose Photo Folder…"))
         self.act_choose.setShortcut(QKeySequence("Ctrl+O"))
         self.act_choose.triggered.connect(self._browse)
-        open_act = file_m.addAction("Open Photo Folder")
+        open_act = file_m.addAction(T("Open Photo Folder"))
         open_act.triggered.connect(self._open_folder)
         file_m.addSeparator()
-        import_act = file_m.addAction("Import Favorites…")
-        import_act.setToolTip("Add favorites from a text list: one Rover/sol/CAMERA/number per line, then a note")
+        import_act = file_m.addAction(T("Import Favorites…"))
+        import_act.setToolTip(T("Add favorites from a text list: one Rover/sol/CAMERA/number per line, then a note"))
         import_act.triggered.connect(self._import_favorites)
         file_m.addSeparator()
-        settings_m = file_m.addMenu("&Settings")          # File > Settings (filled in below)
+        settings_m = file_m.addMenu(T("&Settings"))          # File > Settings (filled in below)
         file_m.addSeparator()
-        quit_act = file_m.addAction("Quit")
+        quit_act = file_m.addAction(T("Quit"))
         quit_act.setShortcut(QKeySequence("Ctrl+Q"))
         quit_act.triggered.connect(self.close)
 
@@ -2176,26 +2211,26 @@ class MainWindow(QMainWindow):
                 download_m.addSeparator()
                 continue
             button, text = item
-            act = download_m.addAction(text)
+            act = download_m.addAction(T(text))
             act.triggered.connect(button.click)
             self.button_actions.append((act, button))
         download_m.aboutToShow.connect(self._sync_button_actions)
         download_m.addSeparator()
-        self.act_details = download_m.addAction("Get Details for Downloaded Photos…")
-        self.act_details.setToolTip("Look up when and where each photo in the folder was taken, for the Photos "
-                                    "page. Sols already looked up are skipped.")
+        self.act_details = download_m.addAction(T("Get Details for Downloaded Photos…"))
+        self.act_details.setToolTip(T("Look up when and where each photo in the folder was taken, for the Photos "
+                                    "page. Sols already looked up are skipped."))
         self.act_details.triggered.connect(self._get_details)
         download_m.addSeparator()
-        self.act_retry = download_m.addAction("Retry Photos Unavailable at NASA (Next Run)")
+        self.act_retry = download_m.addAction(T("Retry Photos Unavailable at NASA (Next Run)"))
         self.act_retry.setCheckable(True)
-        self.act_retry.setToolTip("Photos NASA's servers won't send (HTTP 403/404) are normally skipped on later "
-                                  "runs. Tick this to try them all again on the next run.")
+        self.act_retry.setToolTip(T("Photos NASA's servers won't send (HTTP 403/404) are normally skipped on later "
+                                  "runs. Tick this to try them all again on the next run."))
 
         # The two pages, also in the header
         page_group = QActionGroup(view_m)
         self.page_actions: dict[str, object] = {}
         for name, keys in (("Download", "Ctrl+1"), ("Photos", "Ctrl+2")):
-            act = view_m.addAction(f"{name} Page")
+            act = view_m.addAction(T(f"{name} Page"))         # "Download Page", "Photos Page"
             act.setCheckable(True)
             act.setShortcut(QKeySequence(keys))
             act.setChecked(name == "Download")
@@ -2220,7 +2255,7 @@ class MainWindow(QMainWindow):
         # theme shows again, instead of the last theme the pointer passed over.
         theme_m.hovered.connect(lambda act: self._theme_menu_hovered(act, theme_acts))
         view_m.aboutToHide.connect(self._end_theme_preview)
-        units_m = view_m.addMenu("Units")
+        units_m = view_m.addMenu(T("Units"))
         self._choice_menu(units_m, "Data", [("Auto", "auto"), ("KB", "KB"), ("MB", "MB"), ("GB", "GB"),
                                             ("TB", "TB")], "data_unit")
         self._choice_menu(units_m, "Speed", [("Auto", "auto"), ("KB/s", "KB/s"), ("MB/s", "MB/s"),
@@ -2228,31 +2263,43 @@ class MainWindow(QMainWindow):
         self._choice_menu(units_m, "Speed Averaged Over", [(f"{n} Seconds", n) for n in SPEED_WINDOWS],
                           "speed_window")
         view_m.addSeparator()
-        self.act_log = view_m.addAction("Show Activity Log")
+        self.act_log = view_m.addAction(T("Show Activity Log"))
         self.act_log.setCheckable(True)
         self.act_log.setChecked(self.settings.show_log)
         self.act_log.toggled.connect(self._set_log_visible)
-        self.act_verbose = view_m.addAction("Detailed Activity Log")
+        self.act_verbose = view_m.addAction(T("Detailed Activity Log"))
         self.act_verbose.setCheckable(True)
         self.act_verbose.setChecked(self.settings.verbose_log)
-        self.act_verbose.setToolTip("Also log every sol checked and every photo saved or skipped.")
+        self.act_verbose.setToolTip(T("Also log every sol checked and every photo saved or skipped."))
         self.act_verbose.toggled.connect(self._set_verbose)
-        self._build_opacity_menu(view_m.addMenu("Window Opacity"))
+        self._build_opacity_menu(view_m.addMenu(T("Window Opacity")))
         view_m.addSeparator()
-        view_m.addAction("Reset View Options").triggered.connect(self._reset_view)
+        view_m.addAction(T("Reset View Options")).triggered.connect(self._reset_view)
 
-        self.act_move_data = settings_m.addAction("Change App Data Folder…")
+        # File > Settings > Language: each language under its own name, so it can be found in any language
+        lang_m = settings_m.addMenu(T("Language"))
+        lang_group = QActionGroup(lang_m)
+        self.language_actions: dict[str, object] = {}
+        for code, name in language.LANGUAGES:
+            act = lang_m.addAction(name)
+            act.setCheckable(True)
+            act.setChecked(code == language.current())
+            lang_group.addAction(act)
+            act.triggered.connect(lambda _=False, c=code: self._choose_language(c))
+            self.language_actions[code] = act
+        settings_m.addSeparator()
+        self.act_move_data = settings_m.addAction(T("Change App Data Folder…"))
         self.act_move_data.triggered.connect(self._change_data_folder)
         settings_m.addSeparator()
-        settings_m.addAction("Reset Settings to Defaults…").triggered.connect(self._reset_settings)
+        settings_m.addAction(T("Reset Settings to Defaults…")).triggered.connect(self._reset_settings)
 
-        site = help_m.addAction("Mars Vista Website")
+        site = help_m.addAction(T("Mars Vista Website"))
         site.triggered.connect(lambda: QDesktopServices.openUrl(QUrl("https://marsvista.dev")))
-        help_m.addAction("Open App Data Folder").triggered.connect(self._open_settings_folder)
-        help_m.addAction("Report a Problem").triggered.connect(lambda: QDesktopServices.openUrl(
+        help_m.addAction(T("Open App Data Folder")).triggered.connect(self._open_settings_folder)
+        help_m.addAction(T("Report a Problem")).triggered.connect(lambda: QDesktopServices.openUrl(
             QUrl("https://github.com/cincottash/RedDawn/issues")))
         help_m.addSeparator()
-        about = help_m.addAction("About Red Dawn")
+        about = help_m.addAction(T("About Red Dawn"))
         about.triggered.connect(self._about)
 
     # ---- pages ---------------------------------------------------------------------------------------------
@@ -2290,7 +2337,7 @@ class MainWindow(QMainWindow):
         busy = self.mode != "idle"
         text = self.phase.text() if busy else ""
         if busy and self.mode == "download" and self.report is not None:
-            text += f"   ·   {count(self.report.downloaded, 'photo')} downloaded"
+            text += "   ·   " + T("{photos} downloaded").format(photos=count(self.report.downloaded, "photo"))
         self.page_status.setVisible(on_photos and bool(text))
         if self.page_status.text() != text:
             self.page_status.setText(text)
@@ -2325,21 +2372,21 @@ class MainWindow(QMainWindow):
         if summary is not None:
             rows = [] if link else describe_sol(summary)
             if rows and (folder_key(folder), p.rover, p.sol) in self.looked_up_again:
-                rows.append(("Looked Up Again", "This file still matches no single NASA photo. NASA may no longer "
-                                                "list this copy (for example an old thumbnail)."))
-            return rows or [("More Details", "None found for this photo.")]
+                rows.append(("Looked Up Again", T("This file still matches no single NASA photo. NASA may no "
+                                                  "longer list this copy (for example an old thumbnail).")))
+            return rows or [("More Details", T("None found for this photo."))]
         key = (folder_key(folder), p.rover, p.sol)
         if self.lookups.pending(folder, p.rover, p.sol):
-            return [("More Details", "Looking up…")]
+            return [("More Details", T("Looking up…"))]
         error = self.lookups.failed.get(key)
         if error == "no key" and not self.lookup_key:
-            return [("More Details", "Add an API key on the Download page to look up when and where this photo "
-                                     "was taken.")]
+            return [("More Details", T("Add an API key on the Download page to look up when and where this photo "
+                                       "was taken."))]
         if error and error != "no key":
-            return [("More Details", f"Couldn't be looked up: {error}. Tried again when the Photos page is "
-                                     "opened again.")]
+            return [("More Details", T("Couldn't be looked up: {error}. Tried again when the Photos page is "
+                                       "opened again.").format(error=error))]
         self.lookups.request(folder, p.rover, p.sol)
-        return [("More Details", "Looking up…")]
+        return [("More Details", T("Looking up…"))]
 
     def _photo_details_action(self, p):
         """The details panel's button for a photo without details of its own: (text, tooltip, what it does)."""
@@ -2352,16 +2399,17 @@ class MainWindow(QMainWindow):
         key = (folder_key(folder), p.rover, p.sol)
         error = self.lookups.failed.get(key)
         if error == "no key" and not self.lookup_key:
-            return ("Add API Key…", "Looking up Curiosity and Perseverance needs a Mars Vista API key, pasted on the "
-                                    "Download page", self._ask_for_key)
+            return (T("Add API Key…"), T("Looking up Curiosity and Perseverance needs a Mars Vista API key, pasted on "
+                                         "the Download page"), self._ask_for_key)
         summary = self.details.sol_state(folder, p.rover, p.sol)
         if error:
-            return ("Try Again", f"Look up sol {p.sol:,}'s details again (the last try failed: {error})",
+            return (T("Try Again"), T("Look up sol {sol}'s details again (the last try failed: {error})").format(
+                        sol=f"{p.sol:,}", error=error),
                     lambda: self._look_up_again(folder, p.rover, p.sol))
         if summary is not None and not link:
-            return ("Look Up Again", f"Look up sol {p.sol:,} again and match its files to NASA's photos once more "
-                                     f"(catches photos added since, and look-ups that went wrong). Uses a few Mars "
-                                     f"Vista requests for Curiosity and Perseverance",
+            return (T("Look Up Again"), T("Look up sol {sol} again and match its files to NASA's photos once more "
+                                          "(catches photos added since, and look-ups that went wrong). Uses a few "
+                                          "Mars Vista requests for Curiosity and Perseverance").format(sol=f"{p.sol:,}"),
                     lambda: self._look_up_again(folder, p.rover, p.sol))
         return None
 
@@ -2382,7 +2430,7 @@ class MainWindow(QMainWindow):
 
     def _import_favorites(self) -> None:
         """File > Import Favorites…: a text list (like a notes file of favorite photos) into Favorites."""
-        path = choose_file(self, "Import Favorites", os.path.expanduser("~"), "All files (*)")
+        path = choose_file(self, T("Import Favorites"), os.path.expanduser("~"), T("All files (*)"))
         if path:
             self._import_favorites_from(path)
 
@@ -2392,25 +2440,30 @@ class MainWindow(QMainWindow):
             with open(path, encoding="utf-8", errors="replace") as f:
                 favs, problems = parse_favorites_list(f.read())
         except OSError as e:
-            QMessageBox.warning(self, "Import Favorites", f"Couldn't read {path}:\n{e}")
+            QMessageBox.warning(self, T("Import Favorites"),
+                                T("Couldn't read {path}:\n{error}").format(path=path, error=e))
             return 0, 0, []
         new = [f for f in favs if not self.favorites.is_favorite(f.key)]
         shown = "\n".join(f"  {p}" for p in problems[:12]) + ("\n  …" if len(problems) > 12 else "")
-        text = (f"{count(len(new), 'favorite')} to add"
-                + (f" ({len(favs) - len(new):,} already in Favorites)" if len(favs) > len(new) else "") + ".")
+        to_add = T("{favorites} to add").format(favorites=count(len(new), "favorite"))
+        if len(favs) > len(new):
+            to_add += " " + T("({n} already in Favorites)").format(n=f"{len(favs) - len(new):,}")
+        text = to_add + "."
         if problems:
-            text += f"\n\n{count(len(problems), 'line')} not understood, so left out:\n{shown}"
+            text += "\n\n" + T("{lines} not understood, so left out:").format(lines=count(len(problems), "line")) \
+                + f"\n{shown}"
         if ask:
             if not new:
-                QMessageBox.information(self, "Import Favorites", text)
+                QMessageBox.information(self, T("Import Favorites"), text)
                 return 0, len(favs), problems
-            if QMessageBox.question(self, "Import Favorites", text + "\n\nAdd them?") != \
+            if QMessageBox.question(self, T("Import Favorites"), text + "\n\n" + T("Add them?")) != \
                     QMessageBox.StandardButton.Yes:
                 return 0, len(favs) - len(new), problems
         for f in new:
             self.favorites.add(f.rover, f.sol, f.camera, f.number, note=f.note)
         self.photos_page._refresh_special()
-        self._log(f"Imported {count(len(new), 'favorite')} from {os.path.basename(path)}")
+        self._log(T("Imported {favorites} from {file}").format(favorites=count(len(new), "favorite"),
+                                                               file=os.path.basename(path)))
         return len(new), len(favs) - len(new), problems
 
     def _lookup_finished(self, rover: str, sol: int, error: str) -> None:
@@ -2429,22 +2482,24 @@ class MainWindow(QMainWindow):
         todo = {r: [s for s in sols_in(folder, r) if s not in self.details.sols_done(folder, r)] for r in rovers}
         total = sum(len(v) for v in todo.values())
         if not total:
-            QMessageBox.information(self, "Get Details", "Every sol in the photo folder has been looked up "
-                                                         "already.")
+            QMessageBox.information(self, T("Get Details"), T("Every sol in the photo folder has been looked up "
+                                                         "already."))
             return
         needs_key = [r for r in rovers if todo[r] and not is_pds_rover(r)]
         if needs_key and not self._key():
-            QMessageBox.information(self, "Get Details", f"Looking up {', '.join(needs_key)} needs a Mars Vista "
-                                                         "API key. Paste it under API Key first.")
+            QMessageBox.information(self, T("Get Details"),
+                                    T("Looking up {rovers} needs a Mars Vista API key. Paste it under API Key first.")
+                                    .format(rovers=", ".join(needs_key)))
             return
         per_rover = "\n".join(f"  {r}: {count(len(todo[r]), 'sol')}" for r in rovers if todo[r])
         answer = QMessageBox.question(
-            self, "Get Details for Downloaded Photos",
-            f"Look up when and where the photos in the folder were taken:\n\n{per_rover}\n\n"
-            "Curiosity and Perseverance use about one Mars Vista request per 100 photos, plus a size check of "
-            "each photo on NASA's servers (nothing is downloaded). Spirit and Opportunity use a few requests to "
-            "NASA's archive per sol.\n\nA whole library can take several hours. Stop keeps what's done, and the "
-            "next run continues where it stopped. The photo folder isn't changed.\n\nStart?")
+            self, T("Get Details for Downloaded Photos"),
+            T("Look up when and where the photos in the folder were taken:\n\n{per_rover}\n\n"
+              "Curiosity and Perseverance use about one Mars Vista request per 100 photos, plus a size check of "
+              "each photo on NASA's servers (nothing is downloaded). Spirit and Opportunity use a few requests to "
+              "NASA's archive per sol.\n\nA whole library can take several hours. Stop keeps what's done, and the "
+              "next run continues where it stopped. The photo folder isn't changed.\n\nStart?").format(
+                per_rover=per_rover))
         if answer == QMessageBox.StandardButton.Yes:
             self._run_details(folder, todo)
 
@@ -2457,7 +2512,7 @@ class MainWindow(QMainWindow):
         self.summary.setVisible(False)
         self.problems_btn.setVisible(False)
         self.run_started = time.time()
-        self._log(f"=== Getting photo details started {time.strftime('%H:%M')}")
+        self._log("=== " + T("Getting photo details started {time}").format(time=time.strftime('%H:%M')))
 
         def work():
             sources = self._client(key)
@@ -2480,8 +2535,10 @@ class MainWindow(QMainWindow):
                     for f in ("files", "known", "matched", "unmatched"):
                         setattr(totals, f, getattr(totals, f) + getattr(r, f))
                     self._post("details_totals", (sols_done, totals))
-                    self._detail(f"     {rover} sol {sol}: {r.matched:,} matched now, {r.known:,} known before, "
-                                 f"{r.unmatched:,} without a match")
+                    self._detail("     " + T("{rover} sol {sol}: {matched} matched now, {known} known before, "
+                                               "{unmatched} without a match").format(
+                        rover=rover, sol=sol, matched=f"{r.matched:,}", known=f"{r.known:,}",
+                        unmatched=f"{r.unmatched:,}"))
             self.tracker.save()
             return sols_done, totals
 
@@ -2489,19 +2546,23 @@ class MainWindow(QMainWindow):
 
     def _show_details_summary(self, value, cancelled: bool) -> None:
         sols_done, t = value if value else (self.details_totals or (0, SolResult()))
-        state = "Stopped" if cancelled else "Finished"
+        state = T("Stopped") if cancelled else T("Finished")
         matched = t.known + t.matched
-        text = (f"<b>{state}.</b> {count(sols_done, 'sol')} looked up: {count(matched, 'photo')} of "
-                f"{t.files:,} matched to NASA's records ({t.matched:,} new).")
+        text = f"<b>{state}.</b> " + T("{sols} looked up: {photos} of {files} matched to NASA's records ({new} new).") \
+            .format(sols=count(sols_done, "sol"), photos=count(matched, "photo"), files=f"{t.files:,}",
+                    new=f"{t.matched:,}")
         if t.unmatched:
-            text += (f" {count(t.unmatched, 'photo')} couldn't be matched (older copies and thumbnails NASA no "
-                     "longer lists); they show details for their whole sol where there are any.")
+            text += " " + T("{photos} couldn't be matched (older copies and thumbnails NASA no longer lists); they "
+                            "show details for their whole sol where there are any.").format(
+                photos=count(t.unmatched, "photo"))
         if cancelled:
-            text += " The next run continues where this one stopped."
+            text += " " + T("The next run continues where this one stopped.")
         self.summary.setText(text)
         self.summary.setVisible(True)
-        self._log(f"=== Getting photo details {state.lower()} {time.strftime('%H:%M')}: {count(sols_done, 'sol')}, "
-                  f"{count(matched, 'photo')} matched, {t.unmatched:,} without a match")
+        done = T("Getting photo details stopped {time}") if cancelled else T("Getting photo details finished {time}")
+        self._log("=== " + done.format(time=time.strftime('%H:%M')) + ": " +
+                  T("{sols}, {photos} matched, {unmatched} without a match").format(
+                      sols=count(sols_done, "sol"), photos=count(matched, "photo"), unmatched=f"{t.unmatched:,}"))
         self.photos_page.refresh_details()
 
     def _update_latest_photo(self) -> None:
@@ -2509,7 +2570,8 @@ class MainWindow(QMainWindow):
         if p is None or p == self.latest_shown:
             return
         self.latest_shown = p
-        self.latest_text.setText(f"{p.rover} · Sol {p.sol} · {camera_name(p.camera)} · {p.name}")
+        self.latest_text.setText(f"{p.rover} · " + T("Sol {sol}").format(sol=p.sol) +
+                                 f" · {camera_name(p.camera)} · {p.name}")
         self.latest_row.setVisible(True)
         self.photos_page.loader.request(("latest", p.path), p.path, LATEST_THUMB * 2)
 
@@ -2541,18 +2603,19 @@ class MainWindow(QMainWindow):
             act.setText(button.text().replace("▶", "").strip())
 
     def _choice_menu(self, parent, title: str, options: list, attr: str, after=None) -> QMenu:
-        """A submenu of mutually exclusive choices stored in self.settings.<attr>. Returns the submenu."""
-        menu = parent.addMenu(title)
+        """A submenu of mutually exclusive choices stored in self.settings.<attr>. Returns the submenu. The title
+        and the choices' texts are given in English and shown translated."""
+        menu = parent.addMenu(T(title))
         group = QActionGroup(menu)
         group.setExclusive(True)
         flat = []
         for text, value in options:          # a list as the value is a submenu of more choices
             if isinstance(value, list):
-                sub = menu.addMenu(text)
-                flat += [(sub, t, v) for t, v in value]
+                sub = menu.addMenu(T(text))
+                flat += [(sub, T(t), v) for t, v in value]
             else:
-                flat.append((menu, text, value))
-                menu.addAction(text)          # placeholder, so plain choices keep their place among the submenus
+                flat.append((menu, T(text), value))
+                menu.addAction(T(text))       # placeholder, so plain choices keep their place among the submenus
         placeholders = [a for a in menu.actions() if a.menu() is None]
         for where, text, value in flat:
             if where is menu:
@@ -2573,7 +2636,7 @@ class MainWindow(QMainWindow):
         h = QHBoxLayout(row)
         h.setContentsMargins(26, 5, 14, 5)
         h.setSpacing(10)
-        h.addWidget(QLabel("Opacity"))
+        h.addWidget(QLabel(T("Opacity")))
         self.opacity_slider = QSlider(Qt.Orientation.Horizontal)
         self.opacity_slider.setRange(OPACITY_MIN, 100)
         self.opacity_slider.setSingleStep(5)
@@ -2625,10 +2688,10 @@ class MainWindow(QMainWindow):
 
     def _reset_view(self) -> None:
         answer = QMessageBox.question(
-            self, "Reset View Options?",
-            "Put data and speed units, speed averaging, theme, the activity log, folded cards, the order of the "
+            self, T("Reset View Options?"),
+            T("Put data and speed units, speed averaging, theme, the activity log, folded cards, the order of the "
             "cards, Lock Cards, window opacity, the thumbnail size and the order of the sols list back to their "
-            "defaults?")
+            "defaults?"))
         if answer != QMessageBox.StandardButton.Yes:
             return
         defaults = Settings()
@@ -2645,18 +2708,18 @@ class MainWindow(QMainWindow):
         self._apply_theme()
         self._update_counters()
         self._save_settings()
-        self._log("View options reset to defaults.")
+        self._log(T("View options reset to defaults."))
 
     def _reset_settings(self) -> None:
         if self.mode != "idle":
-            QMessageBox.information(self, "Busy", "Stop the current task before resetting settings.")
+            QMessageBox.information(self, T("Busy"), T("Stop the current task before resetting settings."))
             return
         answer = QMessageBox.question(
-            self, "Reset Settings to Defaults?",
-            "Reset rovers, cameras, \"Check Existing Sols for Missing Photos\", the sol range, parallel downloads, "
+            self, T("Reset Settings to Defaults?"),
+            T("Reset rovers, cameras, \"Check Existing Sols for Missing Photos\", the sol range, parallel downloads, "
             "the download limit and \"Retry Photos Unavailable at NASA\" to their defaults?\n\n"
             "Kept as they are: the photo folder, the API key, the app data folder, scan results and request "
-            "counts. View options have their own reset under View.")
+            "counts. View options have their own reset under View."))
         if answer != QMessageBox.StandardButton.Yes:
             return
         defaults = Settings()
@@ -2667,7 +2730,7 @@ class MainWindow(QMainWindow):
         self._load_settings_into_widgets()
         self._save_settings()
         self._validate()
-        self._log("Settings reset to defaults.")
+        self._log(T("Settings reset to defaults."))
 
     def _sync_choice_checks(self) -> None:
         """Tick the View menu entries that match the current settings."""
@@ -2699,8 +2762,8 @@ class MainWindow(QMainWindow):
     def _color_links(self, colors: dict) -> None:
         """Links in labels take the theme's accent color. Qt draws them in its default dark blue otherwise, which
         is hard to read on dark themes."""
-        self.key_hint.setText(f'Get a free key at <a href="https://marsvista.dev"><span style="color:{colors["accent"]}">'
-                              f'marsvista.dev</span></a>. Saved in {KEY_STORE}.')
+        link = f'<a href="https://marsvista.dev"><span style="color:{colors["accent"]}">marsvista.dev</span></a>'
+        self.key_hint.setText(T("Get a free key at {link}. Saved in {store}.").format(link=link, store=T(KEY_STORE)))
 
     def _end_theme_preview(self) -> None:
         """The View menu closed. After a click the new theme is already saved; otherwise this restores the saved
@@ -2729,7 +2792,7 @@ class MainWindow(QMainWindow):
 
     def _change_data_folder(self) -> None:
         if self.mode != "idle":
-            QMessageBox.information(self, "Busy", "Stop the current task before moving the app's data.")
+            QMessageBox.information(self, T("Busy"), T("Stop the current task before moving the app's data."))
             return
         self._save_settings()
         self.tracker.save()
@@ -2745,32 +2808,61 @@ class MainWindow(QMainWindow):
         args = sys.argv[1:] if getattr(sys, "frozen", False) else [os.path.abspath(__file__)] + sys.argv[1:]
         QProcess.startDetached(sys.executable, args)
 
+    def _choose_language(self, code: str) -> None:
+        """File > Settings > Language: saved at once; the window shows it after a restart (offered here)."""
+        for c, act in self.language_actions.items():
+            act.setChecked(c == code)
+        if self.settings.language == code and language.current() == code:
+            return
+        self.settings.language = code
+        self._save_settings()
+        self._log(T("Language: {name}. It's used from the next start.").format(name=language.name_of(code)))
+        if code != language.current() and self.ask_restart(code):
+            self.restart_app()
+
+    def _ask_restart(self, code: str) -> bool:
+        box = QMessageBox(self)
+        box.setWindowTitle(T("Language"))
+        box.setText(T("Red Dawn shows the new language after a restart. Restart now?"))
+        now = box.addButton(T("Restart Now"), QMessageBox.ButtonRole.AcceptRole)
+        box.addButton(T("Later"), QMessageBox.ButtonRole.RejectRole)
+        box.exec()
+        return box.clickedButton() is now
+
+    def _restart(self) -> None:
+        """Close the window (saving everything, and asking first if a task is running), then start the app again."""
+        if not self.close():
+            return
+        args = sys.argv[1:] if getattr(sys, "frozen", False) else [os.path.abspath(__file__)] + sys.argv[1:]
+        args = [a for i, a in enumerate(args) if a != "--language" and (i == 0 or args[i - 1] != "--language")]
+        QProcess.startDetached(sys.executable, args)
+
     def _about(self) -> None:
-        QMessageBox.about(self, "About Red Dawn",
-                          "<b>Red Dawn</b> (formerly Rover Image Scraper)<br><br>Downloads raw photos from NASA's Mars rovers, "
+        QMessageBox.about(self, T("About Red Dawn"),
+                          T("<b>Red Dawn</b> (formerly Rover Image Scraper)<br><br>Downloads raw photos from NASA's Mars rovers, "
                           "adding only what's missing. Curiosity and Perseverance come from the Mars Vista API; "
                           "Spirit and Opportunity from NASA's Planetary Data System archive.<br><br>"
                           'Photos: NASA/JPL-Caltech. Data: <a href="https://marsvista.dev">Mars Vista</a>.<br><br>'
                           'Copyright © 2026 cincottash. Free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General '
                           'Public License v3</a>. Source: '
                           '<a href="https://github.com/cincottash/RedDawn">github.com/cincottash/'
-                          'RedDawn</a>.')
+                          'RedDawn</a>.'))
 
     def _stop(self) -> None:
         if self.mode == "idle" and self.checkpoint:     # stopping a paused download: forget where it was
             self._clear_checkpoint()
-            self.phase.setText("Stopped · finished photos are kept")
-            self._log("Paused download stopped. Finished photos are kept.")
+            self.phase.setText(T("Stopped · finished photos are kept"))
+            self._log(T("Paused download stopped. Finished photos are kept."))
             return
         self.pausing = False
         self.cancel.set()
-        self.phase.setText("Stopping… finishing current photos")
+        self.phase.setText(T("Stopping… finishing current photos"))
         self._validate()
 
     def _pause(self) -> None:
         self.pausing = True
         self.cancel.set()
-        self.phase.setText("Pausing… finishing current photos")
+        self.phase.setText(T("Pausing… finishing current photos"))
         self._validate()
 
     def _limit_value(self) -> int:
@@ -2789,7 +2881,7 @@ class MainWindow(QMainWindow):
             self.limiter = FileLimiter(n, PERIODS[period], cancelled_error=Cancelled)
         else:            # change the numbers in place, so photos already counted still count
             self.limiter.max_files, self.limiter.period = n, PERIODS[period]
-        self.limiter.label = f"{n:,} photos per {period}"
+        self.limiter.label = T(f"{{n}} photos per {period}").format(n=f"{n:,}")   # per minute / hour / day
         return self.limiter
 
     def _live_change(self) -> None:
@@ -2804,7 +2896,7 @@ class MainWindow(QMainWindow):
         workers = self.workers.value()
         if scraper.workers != workers:
             scraper.workers = workers
-            self._log(f"Parallel downloads changed to {workers} (from the next camera folder).")
+            self._log(T("Parallel downloads changed to {n} (from the next camera folder).").format(n=workers))
         old = scraper.limiter
         before = (old.max_files, old.period) if old is not None else None
         limiter = self._make_limiter()            # may update the same object in place
@@ -2813,29 +2905,30 @@ class MainWindow(QMainWindow):
         scraper.limiter = limiter
         after = (limiter.max_files, limiter.period) if limiter is not None else None
         if after != before:
-            self._log(f"Download limit now {limiter.label}." if limiter else "Download limit turned off.")
+            self._log(T("Download limit now {limit}.").format(limit=limiter.label) if limiter else
+                      T("Download limit turned off."))
 
     def _ensure_folder(self, folder: str | None = None) -> bool:
         """True if the photo folder exists, or the user agreed to create it and it was created."""
         folder = folder or self._folder()
         if not folder:
-            QMessageBox.warning(self, "No Photo Folder", "Choose a folder to save photos in first.")
+            QMessageBox.warning(self, T("No Photo Folder"), T("Choose a folder to save photos in first."))
             return False
         if os.path.isdir(folder):
             return True
         if os.path.exists(folder):
-            QMessageBox.warning(self, "Not a Folder", f"{folder}\n\nThis path is a file, not a folder.")
+            QMessageBox.warning(self, T("Not a Folder"), f"{folder}\n\n" + T("This path is a file, not a folder."))
             return False
-        answer = QMessageBox.question(self, "Create Folder?",
-                                      f"{folder}\n\nThis folder doesn't exist. Create it?")
+        answer = QMessageBox.question(self, T("Create Folder?"),
+                                      f"{folder}\n\n" + T("This folder doesn't exist. Create it?"))
         if answer != QMessageBox.StandardButton.Yes:
             return False
         try:
             os.makedirs(folder)
         except OSError as e:
-            QMessageBox.warning(self, "Couldn't Create the Folder", f"{folder}\n\n{e}")
+            QMessageBox.warning(self, T("Couldn't Create the Folder"), f"{folder}\n\n{e}")
             return False
-        self._log(f"Created folder {folder}")
+        self._log(T("Created folder {folder}").format(folder=folder))
         self._validate()
         self._refresh_library()
         return True
@@ -2866,9 +2959,9 @@ class MainWindow(QMainWindow):
         if not has_data or folder in self.settings.confirmed_folders:
             return True
         answer = QMessageBox.question(
-            self, "Folder Already Has Photos",
-            "This folder already contains rover photos.\n\nOnly missing photos will be added. Existing files are "
-            "never overwritten, renamed or deleted.\n\nContinue?")
+            self, T("Folder Already Has Photos"),
+            T("This folder already contains rover photos.\n\nOnly missing photos will be added. Existing files are "
+            "never overwritten, renamed or deleted.\n\nContinue?"))
         if answer == QMessageBox.StandardButton.Yes:
             self.settings.confirmed_folders.append(folder)
             self._save_settings()
@@ -2889,13 +2982,13 @@ class MainWindow(QMainWindow):
         if cp:
             if cp["params"] != self._run_params():
                 box = QMessageBox(self)
-                box.setWindowTitle("Paused Download")
-                box.setText(f"You have a paused download ({cp['rover']} sol {cp['sol']:,}).\n\nYour choices have "
-                            f"changed since it was paused. Resume it with its original choices, or start a new "
-                            f"download with the current ones? (Starting new discards the paused position; "
-                            f"downloaded photos are kept.)")
-                resume_btn = box.addButton("Resume Paused", QMessageBox.ButtonRole.AcceptRole)
-                new_btn = box.addButton("Start New", QMessageBox.ButtonRole.DestructiveRole)
+                box.setWindowTitle(T("Paused Download"))
+                box.setText(T("You have a paused download ({rover} sol {sol}).\n\nYour choices have changed since it "
+                              "was paused. Resume it with its original choices, or start a new download with the "
+                              "current ones? (Starting new discards the paused position; downloaded photos are "
+                              "kept.)").format(rover=cp["rover"], sol=f"{cp['sol']:,}"))
+                resume_btn = box.addButton(T("Resume Paused"), QMessageBox.ButtonRole.AcceptRole)
+                new_btn = box.addButton(T("Start New"), QMessageBox.ButtonRole.DestructiveRole)
                 box.addButton(QMessageBox.StandardButton.Cancel)
                 box.exec()
                 if box.clickedButton() is new_btn:
@@ -2918,8 +3011,8 @@ class MainWindow(QMainWindow):
         retry_refused = self.act_retry.isChecked()
         if retry_refused:
             self.act_retry.setChecked(False)      # one run only
-            self._log("Retrying photos that were unavailable at NASA before "
-                      "(Download > Retry Photos Unavailable at NASA).")
+            self._log(T("Retrying photos that were unavailable at NASA before "
+                      "(Download > Retry Photos Unavailable at NASA)."))
         self.report = Report()
         report = self.report
         self.summary.setVisible(False)
@@ -2929,8 +3022,9 @@ class MainWindow(QMainWindow):
         self.eta_at, self.pause_seen = None, False
         self.pos = {}
         self.run_started, self.run_ended = time.time(), 0.0
-        self._log(f"=== Download started {time.strftime('%H:%M')}: {', '.join(rovers)}"
-                  + (" (new sols only)" if new_only else " (checking existing sols for gaps)"))
+        self._log("=== " + T("Download started {time}: {rovers}").format(time=time.strftime('%H:%M'),
+                                                                          rovers=", ".join(rovers))
+                  + " " + (T("(new sols only)") if new_only else T("(checking existing sols for gaps)")))
 
         def work():
             client = self._client(key)
@@ -2950,7 +3044,7 @@ class MainWindow(QMainWindow):
                     break
                 lo, hi = self._sol_range(rover, bounds)
                 self._post("progress", {"event": "rover_index", "index": i, "count": len(rovers)})
-                self._post("log", f"== {rover}: sols {lo}..{hi}" + (" (new sols only)" if new_only else ""))
+                self._post("log", rover_range_line(rover, lo, hi, new_only))
                 scraper.run(rover, lo, hi, report, new_only=new_only)
             unavailable.save()
             self.tracker.save()
@@ -2981,7 +3075,8 @@ class MainWindow(QMainWindow):
         self.pos = {"rover": cp["rover"], "rover_index": cp["rover_index"], "sol": cp["sol"],
                     "sol_min": cp["sol_min"]}
         self.run_started, self.run_ended = time.time() - cp.get("elapsed", 0), 0.0
-        self._log(f"=== Download resumed {time.strftime('%H:%M')} at {cp['rover']} sol {cp['sol']:,}")
+        self._log("=== " + T("Download resumed {time} at {rover} sol {sol}").format(
+            time=time.strftime('%H:%M'), rover=cp["rover"], sol=f"{cp['sol']:,}"))
 
         def work():
             client = self._client(key)
@@ -3002,10 +3097,11 @@ class MainWindow(QMainWindow):
                 lo, hi = self._sol_range(rover, bounds)
                 self._post("progress", {"event": "rover_index", "index": i, "count": len(rovers)})
                 if i == cp["rover_index"]:
-                    self._post("log", f"== {rover}: resuming at sol {cp['sol']:,} (sols {cp['sol_min']}..{hi})")
+                    self._post("log", f"== {rover}: " + T("resuming at sol {sol} (sols {lo}..{hi})").format(
+                        sol=f"{cp['sol']:,}", lo=cp["sol_min"], hi=hi))
                     scraper.run(rover, cp["sol_min"], hi, report, resume_from=cp["sol"])
                 else:
-                    self._post("log", f"== {rover}: sols {lo}..{hi}" + (" (new sols only)" if new_only else ""))
+                    self._post("log", rover_range_line(rover, lo, hi, new_only))
                     scraper.run(rover, lo, hi, report, new_only=new_only)
             unavailable.save()
             self.tracker.save()
@@ -3033,11 +3129,11 @@ class MainWindow(QMainWindow):
     def _show_paused_state(self) -> None:
         cp = self.checkpoint
         total = cp.get("total") or 0
-        where = f"Paused · {cp['rover']} sol {cp['sol']:,}"
+        where = T("Paused · {rover} sol {sol}").format(rover=cp["rover"], sol=f"{cp['sol']:,}")
         if total:
-            where += f" ({cp.get('index', 0):,} of {total:,})"
+            where += " " + T("({on} of {total})").format(on=f"{cp.get('index', 0):,}", total=f"{total:,}")
             self.bar.setValue(int(1000 * cp.get("index", 0) / total))
-        self.phase.setText(where + " · click Resume to continue")
+        self.phase.setText(where + " · " + T("click Resume to continue"))
         self.report = report_from_dict(cp["report"])
         self.run_ended = time.time()
         self.run_started = self.run_ended - cp.get("elapsed", 0)
@@ -3059,11 +3155,11 @@ class MainWindow(QMainWindow):
                            for r in rovers if os.path.isdir(os.path.join(self._folder(), r)))
         usage = self.tracker.usage()
         answer = QMessageBox.question(
-            self, "Full Check",
-            f"A full check compares every sol already on disk with Mars Vista to find missing photos.\n\n"
-            f"It uses up to about {existing:,} API requests (you've used {usage.hour:,} of "
-            f"{usage.hourly_limit:,} this hour) and can take 30-45 minutes for a large folder. Nothing is "
-            f"downloaded.\n\nContinue?")
+            self, T("Full Check"),
+            T("A full check compares every sol already on disk with Mars Vista to find missing photos.\n\n"
+              "It uses up to about {requests} API requests (you've used {used} of {limit} this hour) and can take "
+              "30-45 minutes for a large folder. Nothing is downloaded.\n\nContinue?").format(
+                requests=f"{existing:,}", used=f"{usage.hour:,}", limit=f"{usage.hourly_limit:,}"))
         if answer == QMessageBox.StandardButton.Yes:
             self._run_scan(full=True)
 
@@ -3074,7 +3170,8 @@ class MainWindow(QMainWindow):
         self.report = None
         self.summary.setVisible(False)
         self.problems_btn.setVisible(False)
-        self._log(f"=== {'Full check' if full else 'Quick scan'} started {time.strftime('%H:%M')}")
+        self._log("=== " + (T("Full check started {time}") if full else T("Quick scan started {time}")).format(
+            time=time.strftime('%H:%M')))
 
         def work():
             client = self._client(key)
@@ -3231,11 +3328,15 @@ class MainWindow(QMainWindow):
                 self._show_summary(r, cancelled, paused)
             if self.run_params.get("folder"):
                 self.store.mark_outdated(self.run_params["folder"])
-            self._log(f"=== Download {'paused' if paused else 'stopped' if cancelled else 'finished'} "
-                      f"{time.strftime('%H:%M')}")
+            line = (T("Download paused {time}") if paused else T("Download stopped {time}") if cancelled else
+                    T("Download finished {time}"))
+            self._log("=== " + line.format(time=time.strftime('%H:%M')))
         elif mode in ("scan", "full"):
-            self._log(f"=== {'Full check' if mode == 'full' else 'Quick scan'} "
-                      f"{'stopped' if cancelled else 'finished'} {time.strftime('%H:%M')}")
+            if mode == "full":
+                line = T("Full check stopped {time}") if cancelled else T("Full check finished {time}")
+            else:
+                line = T("Quick scan stopped {time}") if cancelled else T("Quick scan finished {time}")
+            self._log("=== " + line.format(time=time.strftime('%H:%M')))
         elif mode == "details":
             self._show_details_summary(value, cancelled)
         if mode == "download":
@@ -3251,10 +3352,10 @@ class MainWindow(QMainWindow):
         if paused and self.checkpoint:
             self._show_paused_state()
         elif mode in ("download", "scan", "full", "details"):
-            self.phase.setText("Stopped" if cancelled else "Finished")
+            self.phase.setText(T("Stopped") if cancelled else T("Finished"))
             self.bar.setValue(self.bar.value() if cancelled else 1000)
         else:
-            self.phase.setText("Idle")
+            self.phase.setText(T("Idle"))
         self._refresh_library()
         if mode == "preview" and value:
             self._show_preview(value)
@@ -3266,22 +3367,24 @@ class MainWindow(QMainWindow):
                 self._save_checkpoint()
         self.pausing = False
         self.api_error = message
-        self._log(f"ERROR: {message}")
+        self._log(T("ERROR: {message}").format(message=message))
         self.progress_state = {}
         self._set_mode("idle")
-        self.phase.setText("Stopped: error")
-        QMessageBox.warning(self, "Something Went Wrong", message)
+        self.phase.setText(T("Stopped: error"))
+        QMessageBox.warning(self, T("Something Went Wrong"), message)
 
     def _show_summary(self, r: Report, cancelled: bool, paused: bool = False) -> None:
-        state = "Paused" if paused else "Stopped" if cancelled else "Finished"
-        text = (f"<b>{state}.</b> Downloaded {r.downloaded:,} photos; {r.already_present:,} were already on disk; "
-                f"{r.newly_unavailable + r.known_unavailable:,} unavailable at NASA. {count(r.sols_checked, 'sol')} "
-                f"checked.")
+        state = T("Paused") if paused else T("Stopped") if cancelled else T("Finished")
+        text = f"<b>{state}.</b> " + T("Downloaded {downloaded} photos; {present} were already on disk; "
+                                       "{unavailable} unavailable at NASA. {sols} checked.").format(
+            downloaded=f"{r.downloaded:,}", present=f"{r.already_present:,}",
+            unavailable=f"{r.newly_unavailable + r.known_unavailable:,}", sols=count(r.sols_checked, "sol"))
         if r.left_as_is:
-            text += (f" {r.left_as_is:,} Spirit/Opportunity folder(s) from another source were left as is, "
-                     f"so nothing was duplicated.")
+            text += " " + T("{n} Spirit/Opportunity folder(s) from another source were left as is, so nothing was "
+                            "duplicated.").format(n=f"{r.left_as_is:,}")
         if r.problems:
-            text += f" <span style='color:#B45309'>{len(r.problems):,} problem(s).</span>"
+            text += " <span style='color:#B45309'>" + T("{n} problem(s).").format(n=f"{len(r.problems):,}") + \
+                "</span>"
         self.summary.setText(text)
         self.summary.setVisible(True)
         self.problems_btn.setVisible(bool(r.problems))
@@ -3290,10 +3393,10 @@ class MainWindow(QMainWindow):
         if not self.report or not self.report.problems:
             return
         dlg = QDialog(self)
-        dlg.setWindowTitle("Problems")
+        dlg.setWindowTitle(T("Problems"))
         dlg.resize(760, 420)
         lay = QVBoxLayout(dlg)
-        lay.addWidget(label("These photos or sols were skipped. Starting again retries them.", "muted"))
+        lay.addWidget(label(T("These photos or sols were skipped. Starting again retries them."), "muted"))
         view = QPlainTextEdit("\n".join(self.report.problems))
         view.setReadOnly(True)
         lay.addWidget(view)
@@ -3304,25 +3407,25 @@ class MainWindow(QMainWindow):
 
     def _show_preview(self, rows: list[dict]) -> None:
         dlg = QDialog(self)
-        dlg.setWindowTitle("Preview")
+        dlg.setWindowTitle(T("Preview"))
         lay = QVBoxLayout(dlg)
         lay.setContentsMargins(20, 18, 20, 16)
-        lay.addWidget(label("This run would download about:", "big"))
+        lay.addWidget(label(T("This run would download about:"), "big"))
         folder = self._folder()
         if folder:
-            where = f"Saving to <b>{html.escape(folder)}</b>"
+            where = T("Saving to {folder}").format(folder=f"<b>{html.escape(folder)}</b>")
             free = free_space_text(folder)
             if free:
                 where += f" ({free})"
             if not os.path.isdir(folder):
-                where += ". This folder doesn't exist yet; Start will offer to create it."
+                where += ". " + T("This folder doesn't exist yet; Start will offer to create it.")
         else:
-            where = "No photo folder chosen yet. Choose one before starting."
+            where = T("No photo folder chosen yet. Choose one before starting.")
         lay.addWidget(label(where, "muted", wrap=True))
         grid = QGridLayout()
         grid.setHorizontalSpacing(24)
         for c, head in enumerate(("", "New Sols", "New Photos", "Gap Fills", "Size")):
-            grid.addWidget(label(head, "rowHead"), 0, c)
+            grid.addWidget(label(T(head) if head else "", "rowHead"), 0, c)
         total_photos = total_requests = 0
         unknown_gaps = any_pds = False
         for r, row in enumerate(rows, 1):
@@ -3330,11 +3433,12 @@ class MainWindow(QMainWindow):
             if self._preview_check_existing and gaps is None:
                 unknown_gaps = True
             total_requests += row["requests"]
-            gap_text = "not included" if not self._preview_check_existing else (
-                "unknown" if gaps is None else "none" if gaps == 0 else f"up to {count(gaps, 'photo')}")
+            gap_text = T("not included") if not self._preview_check_existing else (
+                T("unknown") if gaps is None else T("none") if gaps == 0 else
+                T("up to {photos}").format(photos=count(gaps, "photo")))
             if row["new_photos"] is None:       # NASA PDS rover: counted only while downloading
                 any_pds = True
-                photo_text, size_text = "counted as it goes", "–"
+                photo_text, size_text = T("counted as it goes"), "–"
             else:
                 photos = row["new_photos"] + (gaps or 0)
                 total_photos += photos
@@ -3342,23 +3446,25 @@ class MainWindow(QMainWindow):
             for c, text in enumerate((row["rover"], f"{row['new_sols']:,}", photo_text, gap_text, size_text)):
                 grid.addWidget(label(text, "value" if c else "colHead"), r, c)
         lay.addLayout(grid)
-        notes = [f"Needs about {total_requests:,} Mars Vista API requests (the limit is 10,000 per hour)."]
+        notes = [T("Needs about {n} Mars Vista API requests (the limit is 10,000 per hour).").format(
+            n=f"{total_requests:,}")]
         if total_requests > 10_000:
-            notes.append(f"Expect about {total_requests // 10_000} pause(s) for the rate limit. "
-                         "The run continues automatically after each one.")
+            notes.append(T("Expect about {n} pause(s) for the rate limit. The run continues automatically after "
+                           "each one.").format(n=total_requests // 10_000))
         if unknown_gaps:
-            notes.append("Gaps in existing sols aren't known yet. Run Full Check to include them in the estimate.")
+            notes.append(T("Gaps in existing sols aren't known yet. Run Full Check to include them in the "
+                           "estimate."))
         if any_pds:
-            notes.append("Spirit and Opportunity come from NASA's archive, which doesn't publish photo counts "
-                         "per sol, so their photos are counted as the download goes. They use no Mars Vista "
-                         "requests.")
+            notes.append(T("Spirit and Opportunity come from NASA's archive, which doesn't publish photo counts "
+                           "per sol, so their photos are counted as the download goes. They use no Mars Vista "
+                           "requests."))
         if self._preview_filtered:
-            notes.append("With some cameras unticked, photo counts are upper bounds.")
+            notes.append(T("With some cameras unticked, photo counts are upper bounds."))
         for n in notes:
             lay.addWidget(label(n, "muted", wrap=True))
         bb = QDialogButtonBox()
-        bb.addButton("Close", QDialogButtonBox.ButtonRole.RejectRole)
-        start = bb.addButton("Start Now", QDialogButtonBox.ButtonRole.AcceptRole)
+        bb.addButton(T("Close"), QDialogButtonBox.ButtonRole.RejectRole)
+        start = bb.addButton(T("Start Now"), QDialogButtonBox.ButtonRole.AcceptRole)
         start.setObjectName("primary")
         bb.accepted.connect(dlg.accept)
         bb.rejected.connect(dlg.reject)
@@ -3374,7 +3480,7 @@ class MainWindow(QMainWindow):
         self.day_bar.setValue(int(1000 * min(1, usage.day / usage.daily_limit)))
         self.hour_lbl.setText(f"{usage.hour:,} / {usage.hourly_limit:,}")
         self.day_lbl.setText(f"{usage.day:,} / {usage.daily_limit:,}")
-        self.pds_lbl.setText(f"{self.pds_requests.count:,} requests this session · no limit")
+        self.pds_lbl.setText(T("{n} requests this session · no limit").format(n=f"{self.pds_requests.count:,}"))
 
         lim = self.limiter
         limit_wait = (self.mode == "download" and not self.cancel.is_set() and lim is not None
@@ -3384,20 +3490,21 @@ class MainWindow(QMainWindow):
         if limit_wait:
             left = lim.waiting_until - time.time()
             resume = time.strftime("%H:%M", time.localtime(lim.waiting_until))
-            self.banner_title.setText(f"⏸  Your download limit is reached ({lim.label}). "
-                                      f"Resumes in {fmt_duration(left)}, about {resume}.")
-            self.banner_text.setText("Set under Options. This isn't an error: the download continues "
-                                     "automatically.")
+            self.banner_title.setText(T("⏸  Your download limit is reached ({limit}). Resumes in {wait}, about "
+                                        "{time}.").format(limit=lim.label, wait=fmt_duration(left), time=resume))
+            self.banner_text.setText(T("Set under Options. This isn't an error: the download continues "
+                                     "automatically."))
         elif waiting:
             left = usage.waiting_until - time.time()
             resume = time.strftime("%H:%M", time.localtime(usage.waiting_until))
-            self.banner_title.setText(f"⏸  Waiting for Mars Vista rate limit ({usage.wait_reason}). "
-                                      f"Resumes in {fmt_duration(left)}, about {resume}.")
-            self.banner_text.setText("Mars Vista allows 10,000 requests per hour and 100,000 per day. "
-                                     "This isn't an error: the run continues automatically.")
+            self.banner_title.setText(T("⏸  Waiting for Mars Vista rate limit ({reason}). Resumes in {wait}, about "
+                                        "{time}.").format(reason=T(usage.wait_reason), wait=fmt_duration(left),
+                                                          time=resume))
+            self.banner_text.setText(T("Mars Vista allows 10,000 requests per hour and 100,000 per day. "
+                                     "This isn't an error: the run continues automatically."))
         elif nasa_busy:
-            self.banner_title.setText("⏸  NASA's image servers are busy. Retrying automatically.")
-            self.banner_text.setText("Some downloads are being retried. No action needed.")
+            self.banner_title.setText(T("⏸  NASA's image servers are busy. Retrying automatically."))
+            self.banner_text.setText(T("Some downloads are being retried. No action needed."))
         self.banner.setVisible(limit_wait or waiting or nasa_busy)
         self.run_paused = bool(limit_wait or waiting)
         if self.run_paused:
@@ -3407,18 +3514,18 @@ class MainWindow(QMainWindow):
             repolish(self.bar)
 
         if self.mode == "idle" and not self._key():
-            self._set_pill("● Mars Vista: no API key", "idle")
+            self._set_pill(T("● Mars Vista: no API key"), "idle")
         elif self.api_error and self.mode == "idle":
-            self._set_pill("● Mars Vista: problem", "err")
+            self._set_pill(T("● Mars Vista: problem"), "err")
             self.pill.setToolTip(self.api_error)
         elif waiting:
-            self._set_pill("● Mars Vista: waiting", "warn")
+            self._set_pill(T("● Mars Vista: waiting"), "warn")
         elif nasa_busy:
-            self._set_pill("● NASA busy", "warn")
+            self._set_pill(T("● NASA busy"), "warn")
         elif self.rover_info or self.mode != "idle":
-            self._set_pill("● Mars Vista: OK", "ok")
+            self._set_pill(T("● Mars Vista: OK"), "ok")
         else:
-            self._set_pill("● Mars Vista: not connected", "idle")
+            self._set_pill(T("● Mars Vista: not connected"), "idle")
 
         self._update_progress()
 
@@ -3438,38 +3545,41 @@ class MainWindow(QMainWindow):
         if self.mode in ("scan", "full") and ps.get("scan_rover"):
             rover = ps.get("rover") or ps["scan_rover"]
             if ps.get("full") and ps.get("total"):
-                self.phase.setText(f"Full check · {rover} · sol {fmt(ps.get('sol'))}")
+                self.phase.setText(T("Full check · {rover} · sol {sol}").format(rover=rover, sol=fmt(ps.get('sol'))))
                 self.bar.setValue(int(1000 * ps.get("index", 0) / max(1, ps["total"])))
             elif ps.get("scan_total"):
-                self.phase.setText(f"Scanning {ps['scan_rover']} · sol folders {ps['scan_index']:,} of "
-                                   f"{ps['scan_total']:,}")
+                self.phase.setText(T("Scanning {rover} · sol folders {n} of {total}").format(
+                    rover=ps["scan_rover"], n=f"{ps['scan_index']:,}", total=f"{ps['scan_total']:,}"))
                 self.bar.setValue(int(1000 * ps["scan_index"] / max(1, ps["scan_total"])))
             else:
-                self.phase.setText(f"Scanning {ps['scan_rover']}…")
+                self.phase.setText(T("Scanning {rover}…").format(rover=ps["scan_rover"]))
         elif self.mode == "download" and not self.cancel.is_set():
             if ps.get("total"):
                 frac = ps.get("index", 0) / max(1, ps["total"])
-                where = f"{ps.get('rover')} · sol {fmt(ps.get('sol'))}"
+                where = f"{ps.get('rover')} · " + T("sol {sol}").format(sol=fmt(ps.get('sol')))
                 if ps.get("camera"):
                     where += f" · {ps['camera']}"
                 if ps.get("rover_count", 1) > 1:
-                    where += f"   ·   rover {ps.get('rover_index', 1)} of {ps['rover_count']}"
+                    where += "   ·   " + T("rover {n} of {total}").format(n=ps.get('rover_index', 1),
+                                                                          total=ps['rover_count'])
                 self.phase.setText(where)
                 self.bar.setValue(int(1000 * frac))
             else:
-                self.phase.setText("Starting…")
+                self.phase.setText(T("Starting…"))
         elif self.mode == "preview":
-            self.phase.setText("Estimating…")
+            self.phase.setText(T("Estimating…"))
         elif self.mode == "details" and not self.cancel.is_set():
             if ps.get("total"):
                 done, totals = self.details_totals or (0, None)
-                where = f"Getting details · {ps.get('rover')} · sol {fmt(ps.get('sol'))}"
+                where = T("Getting details · {rover} · sol {sol}").format(rover=ps.get('rover'),
+                                                                         sol=fmt(ps.get('sol')))
                 if totals is not None:
-                    where += f"   ·   {count(totals.known + totals.matched, 'photo')} matched"
+                    where += "   ·   " + T("{photos} matched").format(
+                        photos=count(totals.known + totals.matched, "photo"))
                 self.phase.setText(where)
                 self.bar.setValue(int(1000 * ps.get("index", 0) / max(1, ps["total"])))
             else:
-                self.phase.setText("Getting details…")
+                self.phase.setText(T("Getting details…"))
 
         self._update_counters()
         self._update_page_status()
@@ -3483,9 +3593,9 @@ class MainWindow(QMainWindow):
         now = time.time() if running else (self.run_ended or time.time())
         s = self.settings
         window = s.speed_window
-        self.counter_heads["Speed"].setText(f"Speed (Last {window} s)")
-        self.counter_heads["Speed"].setToolTip(f"Download speed averaged over the last {window} seconds. "
-                                               "Change it under View > Units > Speed Averaged Over.")
+        self.counter_heads["Speed"].setText(T("Speed (Last {n} s)").format(n=window))
+        self.counter_heads["Speed"].setToolTip(T("Download speed averaged over the last {n} seconds. Change it under "
+                                                 "View > Units > Speed Averaged Over.").format(n=window))
         if running:
             self.speed_samples.append((now, r.bytes_received, r.downloaded))
             while len(self.speed_samples) > 2 and now - self.speed_samples[1][0] >= window:
@@ -3495,7 +3605,7 @@ class MainWindow(QMainWindow):
             span = now - t0
             byte_rate, photo_rate = (r.bytes_received - b0) / span, (r.downloaded - d0) / span
             self.counters["Speed"].setText(fmt_rate(byte_rate, s.speed_unit))
-            self.counters["Photo Rate"].setText(f"{photo_rate:,.1f} photos/s")
+            self.counters["Photo Rate"].setText(T("{n} photos/s").format(n=f"{photo_rate:,.1f}"))
         elif not running:
             self.counters["Speed"].setText("–")
             self.counters["Photo Rate"].setText("–")
@@ -3528,7 +3638,7 @@ class MainWindow(QMainWindow):
             if self.eta_at is not None:
                 left = max(0.0, self.eta_at - now)
         if left:
-            rest = " (this rover)" if ps.get("rover_count", 1) > 1 else ""
+            rest = " " + T("(this rover)") if ps.get("rover_count", 1) > 1 else ""
             self.counters["Time Left"].setText(f"~{fmt_duration(left)}{rest}")
         else:
             self.counters["Time Left"].setText("–")
@@ -3560,17 +3670,18 @@ class MainWindow(QMainWindow):
             st = status.rovers.get(rover) if status else None
             st = st or RoverStatus()
             latest = st.latest_sol if st.latest_sol is not None else self.rover_info.get(rover, {}).get("max_sol")
-            sols = "N/A" if st.sols_on_disk is None else (
+            sols = T("N/A") if st.sols_on_disk is None else (
                 f"{st.sols_on_disk:,}" + (f"  ({st.first_sol:,}–{st.last_sol:,})" if st.sols_on_disk else ""))
             if st.sols_on_disk == 0:
-                gaps = "None (folder empty)"
+                gaps = T("None (folder empty)")
             elif st.gap_sols is None:
-                gaps = "Not checked" if st.scanned_at else "N/A"
+                gaps = T("Not checked") if st.scanned_at else T("N/A")
             elif st.gap_sols == 0:
-                gaps = "None found"
+                gaps = T("None found")
             else:
-                gaps = f"{count(st.gap_sols, 'sol')} · up to {count(st.gap_photos or 0, 'photo')}"
-            new = "N/A" if st.new_sols is None else (
+                gaps = f"{count(st.gap_sols, 'sol')} · " + T("up to {photos}").format(
+                    photos=count(st.gap_photos or 0, "photo"))
+            new = T("N/A") if st.new_sols is None else (
                 count(st.new_sols, "sol") if st.new_photos is None else
                 f"{count(st.new_sols, 'sol')} · ~{count(st.new_photos, 'photo')}")
             values = {"Sols": sols, "Photos": fmt(st.photos), "Size": fmt_size(st.bytes),
@@ -3579,18 +3690,20 @@ class MainWindow(QMainWindow):
                 self.lib_cells[(row, rover)].setText(text)
             if st.new_sols is not None:
                 has_new = True
-            disk = "not scanned" if st.sols_on_disk is None else f"{count(st.sols_on_disk, 'sol')} on disk"
-            self.rover_status[rover].setText(disk + (f" · latest {latest:,}" if latest is not None else ""))
+            disk = T("not scanned") if st.sols_on_disk is None else T("{sols} on disk").format(
+                sols=count(st.sols_on_disk, "sol"))
+            self.rover_status[rover].setText(disk + (" · " + T("latest {sol}").format(sol=f"{latest:,}")
+                                                     if latest is not None else ""))
         self.lib_note.setVisible(has_new)      # only once "To Download" shows numbers
         if not scanned:
             self.outdated_note.setVisible(False)
-            self.scanned_label.setText("Not scanned yet")
-            self.lib_hint.setText("Click Quick Scan to check this folder." if folder else
-                                  "Choose a photo folder, then click Quick Scan.")
+            self.scanned_label.setText(T("Not scanned yet"))
+            self.lib_hint.setText(T("Click Quick Scan to check this folder.") if folder else
+                                  T("Choose a photo folder, then click Quick Scan."))
             self.lib_hint.setVisible(True)
         else:
             outdated = status.outdated
-            self.scanned_label.setText(f"Last scanned: {fmt_when(max(scanned))}")
+            self.scanned_label.setText(T("Last scanned: {when}").format(when=fmt_when(max(scanned))))
             self.outdated_note.setVisible(outdated)
             self.lib_hint.setVisible(False)
 
@@ -3598,8 +3711,8 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event) -> None:
         if self.mode != "idle":
-            answer = QMessageBox.question(self, "Stop and Quit?",
-                                          "A task is running. Stop it and quit? Finished photos are kept.")
+            answer = QMessageBox.question(self, T("Stop and Quit?"),
+                                          T("A task is running. Stop it and quit? Finished photos are kept."))
             if answer != QMessageBox.StandardButton.Yes:
                 event.ignore()
                 return
@@ -3617,6 +3730,26 @@ class MainWindow(QMainWindow):
         event.accept()
 
 
+def language_argument(argv: list[str]) -> str:
+    """The language given with --language en|es (for this run only), or ""."""
+    for i, a in enumerate(argv):
+        if a == "--language" and i + 1 < len(argv) and language.is_known(argv[i + 1]):
+            return argv[i + 1]
+        if a.startswith("--language=") and language.is_known(a.split("=", 1)[1]):
+            return a.split("=", 1)[1]
+    return ""
+
+
+def startup_language(app, lang_arg: str, saved: Settings) -> str:
+    """The language for this start: --language, else the saved one, else asked now (the first start, or the first
+    since an older version without the question)."""
+    code = lang_arg or (saved.language if language.is_known(saved.language) else "")
+    if not code:
+        apply_theme(app, THEME_COLORS.get(saved.theme) or DARK)
+        code = language.ask(None, language.system_default())
+    return code
+
+
 def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Red Dawn")
@@ -3625,6 +3758,13 @@ def main() -> int:
     icon = app_icon_path()
     if icon:
         app.setWindowIcon(QIcon(icon))
+
+    # The language: --language en|es for this run only; otherwise the saved one, asked at the first start (in every
+    # language at once, before anything else, so the setup window that follows is in the chosen language).
+    lang_arg = language_argument(sys.argv)
+    saved = Settings.load(SETTINGS_PATH) if chosen_state_dir() is not None else Settings()
+    code = startup_language(app, lang_arg, saved)
+    language.install(code)
 
     if chosen_state_dir() is None:                  # first run: ask where the app's files go
         apply_theme(app, DARK)                       # the default theme, until settings exist
@@ -3635,6 +3775,9 @@ def main() -> int:
         setup.deleteLater()
 
     win = MainWindow(app)
+    if not lang_arg and win.settings.language != code:     # the answer to the first-start question
+        win.settings.language = code
+        win._save_settings()
     win._apply_theme()
     try:   # follow the operating system's light/dark changes while "Match operating system" is chosen
         app.styleHints().colorSchemeChanged.connect(
