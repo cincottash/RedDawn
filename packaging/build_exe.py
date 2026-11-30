@@ -44,6 +44,7 @@ def build(out: str) -> str:
                 "--add-data", f"{os.path.join(SRC, 'check.svg')}{os.pathsep}.",
                 "--add-data", f"{os.path.join(SRC, 'check_dark.svg')}{os.pathsep}.",
                 "--add-data", f"{os.path.join(ROOT, 'packaging', 'icon.svg')}{os.pathsep}.",
+                "--add-data", f"{os.path.join(SRC, 'i18n', 'es.json')}{os.pathsep}i18n",     # the Spanish text
                 "--hidden-import", "PySide6.QtSvg",          # draws the tick in checkboxes (an SVG image)
                 "--distpath", out, "--workpath", work, "--specpath", work]
         for module in EXCLUDES:

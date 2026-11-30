@@ -1,0 +1,2927 @@
+{
+ "language": "es",
+ "name": "Español",
+ "about": "Spanish (neutral Latin American, \"tú\") for Red Dawn. Each entry: the English shown in the app (\"en\"), its Spanish (\"es\"), and a \"note\" where the same English means different things. {name} slots are filled in by the app.",
+ "strings": [
+  {
+   "en": "the photo number isn't a number",
+   "es": "el número de foto no es un número"
+  },
+  {
+   "en": "Sol {sol}",
+   "es": "Sol {sol}"
+  },
+  {
+   "en": "no rover name",
+   "es": "falta el nombre del róver"
+  },
+  {
+   "en": "no sol number after the rover",
+   "es": "falta el número de sol después del róver"
+  },
+  {
+   "en": "more parts than rover/sol/camera/number",
+   "es": "tiene más partes que róver/sol/cámara/número"
+  },
+  {
+   "en": "listed twice",
+   "es": "aparece dos veces"
+  },
+  {
+   "en": "Favorites couldn't be read ({error}). The file was kept as {file}.",
+   "es": "No se pudieron leer los favoritos ({error}). El archivo se guardó como {file}."
+  },
+  {
+   "en": "a number where the camera should be",
+   "es": "hay un número donde debería ir la cámara"
+  },
+  {
+   "en": "Favorites couldn't be read ({error}).",
+   "es": "No se pudieron leer los favoritos ({error})."
+  },
+  {
+   "en": "▶  Play",
+   "es": "▶  Reproducir"
+  },
+  {
+   "en": "Play as a flipbook (P): the photos you selected, or this photo's whole camera folder",
+   "es": "Reproducir como animación (P): las fotos que seleccionaste o toda la carpeta de cámara de esta foto"
+  },
+  {
+   "en": "Loop",
+   "es": "Repetir"
+  },
+  {
+   "en": "Start again from the first photo after the last",
+   "es": "Volver a empezar desde la primera foto después de la última"
+  },
+  {
+   "en": "Skip Odd Sizes",
+   "es": "Omitir tamaños distintos"
+  },
+  {
+   "en": "Skip photos that aren't the same size as the first one. NASA's folders often mix small thumbnails and cut-out parts in with the full photos, which makes the film jump; untick it to play every photo",
+   "es": "Omite las fotos que no tienen el mismo tamaño que la primera. Las carpetas de la NASA suelen mezclar miniaturas y recortes con las fotos completas, lo que hace saltar la animación; desmárcala para reproducir todas las fotos"
+  },
+  {
+   "en": "Reverse",
+   "es": "Invertir"
+  },
+  {
+   "en": "Play the photos in the opposite order",
+   "es": "Reproducir las fotos en el orden inverso"
+  },
+  {
+   "en": "Edit Frames",
+   "es": "Editar fotogramas"
+  },
+  {
+   "en": "Show this flipbook's frames as thumbnails: Delete removes, Ctrl+C and Ctrl+V copy and paste, right-click for more",
+   "es": "Mostrar los fotogramas de esta animación como miniaturas: Supr los quita, Ctrl+C y Ctrl+V copian y pegan, clic derecho para más"
+  },
+  {
+   "en": "Export…",
+   "es": "Exportar…"
+  },
+  {
+   "en": "Save these photos as an animated GIF or WebP file, as they play (order, speed, loop and Skip Odd Sizes)",
+   "es": "Guardar estas fotos como un archivo GIF o WebP animado, tal como se reproducen (orden, velocidad, repetición y Omitir tamaños distintos)"
+  },
+  {
+   "en": "Save Flipbook…",
+   "es": "Guardar animación…"
+  },
+  {
+   "en": "Keep these photos, in this order, with the speed and options, under Flipbooks",
+   "es": "Guardar estas fotos, en este orden, con la velocidad y las opciones, en Animaciones"
+  },
+  {
+   "en": "Save as New…",
+   "es": "Guardar como nueva…"
+  },
+  {
+   "en": "Keep a copy of this flipbook under another name",
+   "es": "Guardar una copia de esta animación con otro nombre"
+  },
+  {
+   "en": "Delete…",
+   "es": "Eliminar…"
+  },
+  {
+   "en": "Delete this flipbook (its photos are kept)",
+   "es": "Eliminar esta animación (sus fotos se conservan)"
+  },
+  {
+   "en": "{n} photo/s",
+   "es": "{n} foto/s"
+  },
+  {
+   "en": "{n} photos/s",
+   "es": "{n} fotos/s"
+  },
+  {
+   "en": "Loading…",
+   "es": "Cargando…"
+  },
+  {
+   "en": "Speed",
+   "es": "Velocidad"
+  },
+  {
+   "en": "❚❚  Pause",
+   "es": "❚❚  Pausar"
+  },
+  {
+   "en": "Can't show this file",
+   "es": "No se puede mostrar este archivo"
+  },
+  {
+   "en": "Frame {shown} of {total}",
+   "es": "Fotograma {shown} de {total}"
+  },
+  {
+   "en": "Flipbook: {name}",
+   "es": "Animación: {name}"
+  },
+  {
+   "en": "Loading frame {shown} of {total}…",
+   "es": "Cargando el fotograma {shown} de {total}…"
+  },
+  {
+   "en": "Export Flipbook",
+   "es": "Exportar animación"
+  },
+  {
+   "en": "GIF plays almost everywhere but has 256 colors per frame; animated WebP keeps full color in a smaller file and plays in web browsers",
+   "es": "GIF se reproduce casi en todas partes, pero tiene 256 colores por fotograma; WebP animado conserva todos los colores en un archivo más pequeño y se reproduce en los navegadores web"
+  },
+  {
+   "en": "Format",
+   "es": "Formato"
+  },
+  {
+   "en": "The longer side of the exported picture. Photos are never made larger",
+   "es": "El lado más largo de la imagen exportada. Las fotos nunca se agrandan"
+  },
+  {
+   "en": "Size",
+   "es": "Tamaño"
+  },
+  {
+   "en": "Checking the frames' sizes…",
+   "es": "Revisando el tamaño de los fotogramas…"
+  },
+  {
+   "en": "Frames",
+   "es": "Fotogramas"
+  },
+  {
+   "en": "Show in Folder",
+   "es": "Ver en la carpeta"
+  },
+  {
+   "en": "Close",
+   "es": "Cerrar"
+  },
+  {
+   "en": "Flipbook",
+   "es": "Animación"
+  },
+  {
+   "en": "Cancel",
+   "es": "Cancelar"
+  },
+  {
+   "en": "Reading the frames…",
+   "es": "Leyendo los fotogramas…"
+  },
+  {
+   "en": "({n} of another size or unreadable, left out)",
+   "es": "({n} de otro tamaño o ilegibles, omitidos)"
+  },
+  {
+   "en": "({n} unreadable, left out)",
+   "es": "({n} ilegibles, omitidos)"
+  },
+  {
+   "en": "GIF: 256 colors per frame.",
+   "es": "GIF: 256 colores por fotograma."
+  },
+  {
+   "en": "None of the frames can be read.",
+   "es": "No se puede leer ninguno de los fotogramas."
+  },
+  {
+   "en": "Writing the file…",
+   "es": "Escribiendo el archivo…"
+  },
+  {
+   "en": "Cancelling…",
+   "es": "Cancelando…"
+  },
+  {
+   "en": "Most viewers play GIF frames no faster than 50 a second.",
+   "es": "La mayoría de los visores no reproducen más de 50 fotogramas GIF por segundo."
+  },
+  {
+   "en": "Cancelled. Nothing was saved.",
+   "es": "Cancelado. No se guardó nada."
+  },
+  {
+   "en": "{n} bytes",
+   "es": "{n} bytes"
+  },
+  {
+   "en": "Loop on",
+   "es": "Repetir: sí"
+  },
+  {
+   "en": "Loop off",
+   "es": "Repetir: no"
+  },
+  {
+   "en": "Saved {name} ({size}).",
+   "es": "Se guardó {name} ({size})."
+  },
+  {
+   "en": "{w} × {h} pixels.",
+   "es": "{w} × {h} píxeles."
+  },
+  {
+   "en": "Too large to export at this size ({n} frames): choose a smaller size, or fewer frames with Edit Frames.",
+   "es": "Es demasiado grande para exportar a este tamaño ({n} fotogramas): elige un tamaño menor o menos fotogramas con Editar fotogramas."
+  },
+  {
+   "en": "Couldn't export: {error}",
+   "es": "No se pudo exportar: {error}"
+  },
+  {
+   "en": "N/A",
+   "es": "N/D"
+  },
+  {
+   "en": "never",
+   "es": "nunca"
+  },
+  {
+   "en": "Only sols that have photos are counted. Sol numbers count every Mars day since landing, but on some days the rover sent back no images (for example during solar conjunction, when the Sun blocks communication with Earth).",
+   "es": "Solo se cuentan los soles que tienen fotos. Los números de sol cuentan cada día marciano desde el aterrizaje, pero algunos días el róver no envió imágenes (por ejemplo, durante la conjunción solar, cuando el Sol bloquea la comunicación con la Tierra)."
+  },
+  {
+   "en": "Mars Vista counts toward its limits (Curiosity, Perseverance). Spirit and Opportunity come from NASA's PDS archive, which needs no key and has no request limit; its requests are counted here only so you can see them. Photo files themselves come from NASA and aren't counted.",
+   "es": "Mars Vista cuenta para sus límites (Curiosity, Perseverance). Spirit y Opportunity vienen del archivo PDS de la NASA, que no necesita clave ni tiene límite de solicitudes; sus solicitudes se cuentan aquí solo para que puedas verlas. Los archivos de las fotos vienen de la NASA y no se cuentan."
+  },
+  {
+   "en": "App Data Folder",
+   "es": "Carpeta de datos de la app"
+  },
+  {
+   "en": "Settings, scan results, Mars Vista request counts and the list of photos unavailable at NASA. A few megabytes.",
+   "es": "Configuración, resultados de escaneo, conteo de solicitudes a Mars Vista y la lista de fotos no disponibles en la NASA. Unos pocos megabytes."
+  },
+  {
+   "en": "Don't Keep App Data",
+   "es": "No guardar los datos de la app"
+  },
+  {
+   "en": "Start fresh every time the app opens. Downloaded photos are always kept.",
+   "es": "Empezar de cero cada vez que se abre la app. Las fotos descargadas siempre se conservan."
+  },
+  {
+   "en": "Nothing is kept between launches: settings, scan results, Mars Vista request counts and the list of photos unavailable at NASA live in a temporary folder that's deleted when the app closes. Because request counts start at zero each time, the app can't keep you under Mars Vista's hourly and daily limits across restarts, and photos unavailable at NASA are tried again each run. Downloaded photos are always kept.",
+   "es": "No se guarda nada entre sesiones: la configuración, los resultados de escaneo, el conteo de solicitudes a Mars Vista y la lista de fotos no disponibles en la NASA quedan en una carpeta temporal que se elimina al cerrar la app. Como el conteo de solicitudes empieza en cero cada vez, la app no puede mantenerte dentro de los límites por hora y por día de Mars Vista entre reinicios, y las fotos no disponibles en la NASA se vuelven a intentar en cada ejecución. Las fotos descargadas siempre se conservan."
+  },
+  {
+   "en": "Copy Existing App Data",
+   "es": "Copiar los datos existentes de la app"
+  },
+  {
+   "en": "Copies settings, scan results, request counts, the list of photos unavailable at NASA, the photo details, and your favorites and flipbooks. The originals are left where they are.",
+   "es": "Copia la configuración, los resultados de escaneo, el conteo de solicitudes, la lista de fotos no disponibles en la NASA, los detalles de las fotos y tus favoritos y animaciones. Los originales se quedan donde están."
+  },
+  {
+   "en": "Browse…",
+   "es": "Examinar…"
+  },
+  {
+   "en": "Choose Folder",
+   "es": "Elegir carpeta"
+  },
+  {
+   "en": "Red Dawn",
+   "es": "Red Dawn"
+  },
+  {
+   "en": "Lock Cards",
+   "es": "Bloquear tarjetas"
+  },
+  {
+   "en": "Keep the cards where they are: dragging them does nothing while this is on",
+   "es": "Mantener las tarjetas donde están: arrastrarlas no hace nada mientras esto esté activado"
+  },
+  {
+   "en": "● Mars Vista: not connected",
+   "es": "● Mars Vista: sin conexión"
+  },
+  {
+   "en": "Preview",
+   "es": "Vista previa"
+  },
+  {
+   "en": "Estimate what a download would add, without downloading anything",
+   "es": "Estimar lo que agregaría una descarga, sin descargar nada"
+  },
+  {
+   "en": "Pause",
+   "es": "Pausar"
+  },
+  {
+   "en": "Finish the photos in progress and remember where the download is, so Resume continues from the same sol without re-checking earlier sols",
+   "es": "Terminar las fotos en curso y recordar dónde va la descarga, para que Reanudar siga desde el mismo sol sin volver a revisar los soles anteriores"
+  },
+  {
+   "en": "Stop",
+   "es": "Detener"
+  },
+  {
+   "en": "▶  Start",
+   "es": "▶  Iniciar"
+  },
+  {
+   "en": "Choose where photos are saved",
+   "es": "Elegir dónde se guardan las fotos"
+  },
+  {
+   "en": "This folder doesn't exist yet. Start, Quick Scan, Full Check or Open Folder will offer to create it.",
+   "es": "Esta carpeta todavía no existe. Iniciar, Escaneo rápido, Revisión completa o Abrir carpeta ofrecerán crearla."
+  },
+  {
+   "en": "Open Folder",
+   "es": "Abrir carpeta"
+  },
+  {
+   "en": "Paste your Mars Vista API key",
+   "es": "Pega tu clave de API de Mars Vista"
+  },
+  {
+   "en": "Show",
+   "es": "Mostrar"
+  },
+  {
+   "en": "Check Existing Sols for Missing Photos",
+   "es": "Buscar fotos faltantes en los soles existentes"
+  },
+  {
+   "en": "On: start at sol 0 and fill gaps in sols you already have (slower).\nOff: only download sols after the last one in the folder.",
+   "es": "Activado: empezar en el sol 0 y llenar los huecos de los soles que ya tienes (más lento).\nDesactivado: descargar solo los soles posteriores al último de la carpeta."
+  },
+  {
+   "en": "Limit Downloads",
+   "es": "Limitar descargas"
+  },
+  {
+   "en": "Download at most this many photos in any rolling minute, hour or day. When the limit is reached the download waits, then continues by itself.",
+   "es": "Descargar como máximo esta cantidad de fotos en cualquier minuto, hora o día móvil. Al llegar al límite, la descarga espera y luego continúa sola."
+  },
+  {
+   "en": "Advanced ▸",
+   "es": "Avanzado ▸"
+  },
+  {
+   "en": "Not scanned yet",
+   "es": "Sin escanear todavía"
+  },
+  {
+   "en": "These numbers were counted before your last download, so they don't include the photos it added. Click Quick Scan to update them.",
+   "es": "Estos números se contaron antes de tu última descarga, así que no incluyen las fotos que agregó. Haz clic en Escaneo rápido para actualizarlos."
+  },
+  {
+   "en": "Not every sol has photos, so this can be fewer than the latest sol.",
+   "es": "No todos los soles tienen fotos, así que esto puede ser menos que el último sol."
+  },
+  {
+   "en": "Click Quick Scan to check this folder.",
+   "es": "Haz clic en Escaneo rápido para revisar esta carpeta."
+  },
+  {
+   "en": "Quick Scan",
+   "es": "Escaneo rápido"
+  },
+  {
+   "en": "Count what's on disk and compare with Mars Vista (2 API requests)",
+   "es": "Contar lo que hay en el disco y compararlo con Mars Vista (2 solicitudes a la API)"
+  },
+  {
+   "en": "Full Check…",
+   "es": "Revisión completa…"
+  },
+  {
+   "en": "Also find gaps in existing sols (about one API request per sol on disk)",
+   "es": "Buscar también huecos en los soles existentes (aproximadamente una solicitud a la API por cada sol en el disco)"
+  },
+  {
+   "en": "Idle",
+   "es": "Inactivo"
+  },
+  {
+   "en": "Show Problems",
+   "es": "Mostrar problemas"
+  },
+  {
+   "en": "Show this photo on the Photos page",
+   "es": "Mostrar esta foto en la página Fotos"
+  },
+  {
+   "en": "Show on Photos Page",
+   "es": "Mostrar en la página Fotos"
+  },
+  {
+   "en": "Hide ▾",
+   "es": "Ocultar ▾"
+  },
+  {
+   "en": "choose a photo folder",
+   "es": "elige una carpeta de fotos"
+  },
+  {
+   "en": "paste your API key",
+   "es": "pega tu clave de API"
+  },
+  {
+   "en": "tick at least one rover",
+   "es": "marca al menos un róver"
+  },
+  {
+   "en": "Mars Vista didn't accept the API key. Check it and try again.",
+   "es": "Mars Vista no aceptó la clave de API. Revísala y vuelve a intentarlo."
+  },
+  {
+   "en": "Choose Photo Folder",
+   "es": "Elegir carpeta de fotos"
+  },
+  {
+   "en": "&File",
+   "es": "&Archivo"
+  },
+  {
+   "en": "&Download",
+   "es": "&Descarga"
+  },
+  {
+   "en": "&View",
+   "es": "&Ver"
+  },
+  {
+   "en": "&Help",
+   "es": "Ay&uda"
+  },
+  {
+   "en": "Choose Photo Folder…",
+   "es": "Elegir carpeta de fotos…"
+  },
+  {
+   "en": "Open Photo Folder",
+   "es": "Abrir carpeta de fotos"
+  },
+  {
+   "en": "Import Favorites…",
+   "es": "Importar favoritos…"
+  },
+  {
+   "en": "Add favorites from a text list: one Rover/sol/CAMERA/number per line, then a note",
+   "es": "Agregar favoritos desde una lista de texto: un Róver/sol/CÁMARA/número por línea y luego una nota"
+  },
+  {
+   "en": "&Settings",
+   "es": "&Configuración"
+  },
+  {
+   "en": "Quit",
+   "es": "Salir"
+  },
+  {
+   "en": "Get Details for Downloaded Photos…",
+   "es": "Obtener detalles de las fotos descargadas…"
+  },
+  {
+   "en": "Look up when and where each photo in the folder was taken, for the Photos page. Sols already looked up are skipped.",
+   "es": "Buscar cuándo y dónde se tomó cada foto de la carpeta, para la página Fotos. Se omiten los soles ya consultados."
+  },
+  {
+   "en": "Retry Photos Unavailable at NASA (Next Run)",
+   "es": "Reintentar fotos no disponibles en la NASA (próxima ejecución)"
+  },
+  {
+   "en": "Photos NASA's servers won't send (HTTP 403/404) are normally skipped on later runs. Tick this to try them all again on the next run.",
+   "es": "Las fotos que los servidores de la NASA no envían (HTTP 403/404) normalmente se omiten en las ejecuciones siguientes. Marca esto para volver a intentarlas todas en la próxima ejecución."
+  },
+  {
+   "en": "Units",
+   "es": "Unidades"
+  },
+  {
+   "en": "Show Activity Log",
+   "es": "Mostrar registro de actividad"
+  },
+  {
+   "en": "Detailed Activity Log",
+   "es": "Registro de actividad detallado"
+  },
+  {
+   "en": "Also log every sol checked and every photo saved or skipped.",
+   "es": "Registrar también cada sol revisado y cada foto guardada u omitida."
+  },
+  {
+   "en": "Language",
+   "es": "Idioma"
+  },
+  {
+   "en": "Change App Data Folder…",
+   "es": "Cambiar carpeta de datos de la app…"
+  },
+  {
+   "en": "Mars Vista Website",
+   "es": "Sitio web de Mars Vista"
+  },
+  {
+   "en": "About Red Dawn",
+   "es": "Acerca de Red Dawn"
+  },
+  {
+   "en": "Import Favorites",
+   "es": "Importar favoritos"
+  },
+  {
+   "en": "All files (*)",
+   "es": "Todos los archivos (*)"
+  },
+  {
+   "en": "Get Details for Downloaded Photos",
+   "es": "Obtener detalles de las fotos descargadas"
+  },
+  {
+   "en": "Stopped",
+   "es": "Detenido"
+  },
+  {
+   "en": "Finished",
+   "es": "Terminado"
+  },
+  {
+   "en": "Getting photo details stopped {time}",
+   "es": "Obtención de detalles de fotos detenida a las {time}"
+  },
+  {
+   "en": "Getting photo details finished {time}",
+   "es": "Obtención de detalles de fotos terminada a las {time}"
+  },
+  {
+   "en": "Reset View Options?",
+   "es": "¿Restablecer las opciones de vista?"
+  },
+  {
+   "en": "Put data and speed units, speed averaging, theme, the activity log, folded cards, the order of the cards, Lock Cards, window opacity, the thumbnail size and the order of the sols list back to their defaults?",
+   "es": "¿Volver a los valores predeterminados las unidades de datos y de velocidad, el promedio de velocidad, el tema, el registro de actividad, las tarjetas plegadas, el orden de las tarjetas, Bloquear tarjetas, la opacidad de la ventana, el tamaño de las miniaturas y el orden de la lista de soles?"
+  },
+  {
+   "en": "View options reset to defaults.",
+   "es": "Opciones de vista restablecidas a los valores predeterminados."
+  },
+  {
+   "en": "Reset Settings to Defaults?",
+   "es": "¿Restablecer la configuración predeterminada?"
+  },
+  {
+   "en": "Reset rovers, cameras, \"Check Existing Sols for Missing Photos\", the sol range, parallel downloads, the download limit and \"Retry Photos Unavailable at NASA\" to their defaults?\n\nKept as they are: the photo folder, the API key, the app data folder, scan results and request counts. View options have their own reset under View.",
+   "es": "¿Volver a los valores predeterminados los róveres, las cámaras, \"Buscar fotos faltantes en los soles existentes\", el rango de soles, las descargas en paralelo, el límite de descargas y \"Reintentar fotos no disponibles en la NASA\"?\n\nSe conservan tal como están: la carpeta de fotos, la clave de API, la carpeta de datos de la app, los resultados de escaneo y el conteo de solicitudes. Las opciones de vista tienen su propio restablecimiento en Ver."
+  },
+  {
+   "en": "Settings reset to defaults.",
+   "es": "Configuración restablecida a los valores predeterminados."
+  },
+  {
+   "en": "Red Dawn shows the new language after a restart. Restart now?",
+   "es": "Red Dawn mostrará el nuevo idioma después de reiniciar. ¿Reiniciar ahora?"
+  },
+  {
+   "en": "Restart Now",
+   "es": "Reiniciar ahora"
+  },
+  {
+   "en": "Later",
+   "es": "Más tarde"
+  },
+  {
+   "en": "<b>Red Dawn</b> (formerly Rover Image Scraper)<br><br>Downloads raw photos from NASA's Mars rovers, adding only what's missing. Curiosity and Perseverance come from the Mars Vista API; Spirit and Opportunity from NASA's Planetary Data System archive.<br><br>Photos: NASA/JPL-Caltech. Data: <a href=\"https://marsvista.dev\">Mars Vista</a>.<br><br>Copyright © 2026 cincottash. Free software under the <a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">GNU General Public License v3</a>. Source: <a href=\"https://github.com/cincottash/RedDawn\">github.com/cincottash/RedDawn</a>.",
+   "es": "<b>Red Dawn</b> (antes Rover Image Scraper)<br><br>Descarga las fotos sin procesar de los róveres marcianos de la NASA y agrega solo lo que falta. Curiosity y Perseverance vienen de la API de Mars Vista; Spirit y Opportunity, del archivo Planetary Data System de la NASA.<br><br>Fotos: NASA/JPL-Caltech. Datos: <a href=\"https://marsvista.dev\">Mars Vista</a>.<br><br>Copyright © 2026 cincottash. Software libre bajo la <a href=\"https://www.gnu.org/licenses/gpl-3.0.html\">Licencia Pública General de GNU v3</a>. Código fuente: <a href=\"https://github.com/cincottash/RedDawn\">github.com/cincottash/RedDawn</a>."
+  },
+  {
+   "en": "Stopping… finishing current photos",
+   "es": "Deteniendo… terminando las fotos en curso"
+  },
+  {
+   "en": "Pausing… finishing current photos",
+   "es": "Pausando… terminando las fotos en curso"
+  },
+  {
+   "en": "Create Folder?",
+   "es": "¿Crear la carpeta?"
+  },
+  {
+   "en": "Folder Already Has Photos",
+   "es": "La carpeta ya tiene fotos"
+  },
+  {
+   "en": "This folder already contains rover photos.\n\nOnly missing photos will be added. Existing files are never overwritten, renamed or deleted.\n\nContinue?",
+   "es": "Esta carpeta ya contiene fotos de róveres.\n\nSolo se agregarán las fotos que faltan. Los archivos existentes nunca se sobrescriben, renombran ni eliminan.\n\n¿Continuar?"
+  },
+  {
+   "en": "Full Check",
+   "es": "Revisión completa"
+  },
+  {
+   "en": "Stopped: error",
+   "es": "Detenido: error"
+  },
+  {
+   "en": "Something Went Wrong",
+   "es": "Algo salió mal"
+  },
+  {
+   "en": "Paused",
+   "es": "En pausa"
+  },
+  {
+   "en": "Problems",
+   "es": "Problemas"
+  },
+  {
+   "en": "No photo folder chosen yet. Choose one before starting.",
+   "es": "Todavía no se eligió una carpeta de fotos. Elige una antes de empezar."
+  },
+  {
+   "en": "Start Now",
+   "es": "Iniciar ahora"
+  },
+  {
+   "en": "(new sols only)",
+   "es": "(solo soles nuevos)"
+  },
+  {
+   "en": "today {time}",
+   "es": "hoy {time}"
+  },
+  {
+   "en": "All",
+   "es": "Todas"
+  },
+  {
+   "en": "None",
+   "es": "Ninguna"
+  },
+  {
+   "en": "{drive} has {size} free",
+   "es": "{drive} tiene {size} libres"
+  },
+  {
+   "en": "{size} free",
+   "es": "{size} libres"
+  },
+  {
+   "en": "First-Time Setup",
+   "es": "Configuración inicial"
+  },
+  {
+   "en": "Change App Data Folder",
+   "es": "Cambiar carpeta de datos de la app"
+  },
+  {
+   "en": "Photo Folder (Optional)",
+   "es": "Carpeta de fotos (opcional)"
+  },
+  {
+   "en": "Where photos are saved. All four rovers come to several hundred gigabytes. You can also choose or change this later in the main window.",
+   "es": "Donde se guardan las fotos. Los cuatro róveres suman varios cientos de gigabytes. También puedes elegirla o cambiarla después en la ventana principal."
+  },
+  {
+   "en": "Each time it starts, the program unpacks itself into Windows' temporary folder (about 90 MB); that copy is removed when it closes.",
+   "es": "Cada vez que se inicia, el programa se descomprime en la carpeta temporal de Windows (unos 90 MB); esa copia se elimina al cerrarlo."
+  },
+  {
+   "en": "Continue",
+   "es": "Continuar"
+  },
+  {
+   "en": "Save and Restart",
+   "es": "Guardar y reiniciar"
+  },
+  {
+   "en": "No Folder",
+   "es": "Sin carpeta"
+  },
+  {
+   "en": "Choose a folder for the app's data.",
+   "es": "Elige una carpeta para los datos de la app."
+  },
+  {
+   "en": "App data isn't kept between launches; settings and counts start fresh each time (File > Settings > Change App Data Folder to keep them).",
+   "es": "Los datos de la app no se guardan entre sesiones; la configuración y los conteos empiezan de cero cada vez (Archivo > Configuración > Cambiar carpeta de datos de la app para conservarlos)."
+  },
+  {
+   "en": "Cameras ▸",
+   "es": "Cámaras ▸"
+  },
+  {
+   "en": "Slower. Turn off if your existing sols are complete and you only want new ones.",
+   "es": "Más lento. Desactívalo si tus soles existentes están completos y solo quieres los nuevos."
+  },
+  {
+   "en": "Sols",
+   "es": "Soles"
+  },
+  {
+   "en": "From",
+   "es": "Desde"
+  },
+  {
+   "en": "To",
+   "es": "Hasta"
+  },
+  {
+   "en": "Leave blank for all sols.",
+   "es": "Déjalo en blanco para todos los soles."
+  },
+  {
+   "en": "Photos",
+   "es": "Fotos"
+  },
+  {
+   "en": "Parallel Downloads",
+   "es": "Descargas en paralelo"
+  },
+  {
+   "en": "Latest Photo",
+   "es": "Última foto"
+  },
+  {
+   "en": "NASA Archive",
+   "es": "Archivo de la NASA"
+  },
+  {
+   "en": "Show ▴",
+   "es": "Mostrar ▴"
+  },
+  {
+   "en": "▶  Resume",
+   "es": "▶  Reanudar"
+  },
+  {
+   "en": "End the paused download. Finished photos are kept.",
+   "es": "Terminar la descarga en pausa. Las fotos terminadas se conservan."
+  },
+  {
+   "en": "End this run. Finished photos are kept; the next Start begins from the start.",
+   "es": "Terminar esta ejecución. Las fotos terminadas se conservan; el próximo Iniciar empieza desde el principio."
+  },
+  {
+   "en": "Pause Download",
+   "es": "Pausar descarga"
+  },
+  {
+   "en": "Pause the flipbook (P)",
+   "es": "Pausar la animación (P)"
+  },
+  {
+   "en": "Advanced ▾",
+   "es": "Avanzado ▾"
+  },
+  {
+   "en": "Detailed activity log on: every sol and photo is listed.",
+   "es": "Registro de actividad detallado activado: se anotan todos los soles y todas las fotos."
+  },
+  {
+   "en": "Detailed activity log off.",
+   "es": "Registro de actividad detallado desactivado."
+  },
+  {
+   "en": "Show the activity log (also under View > Show Activity Log)",
+   "es": "Mostrar el registro de actividad (también en Ver > Mostrar registro de actividad)"
+  },
+  {
+   "en": "Window Opacity",
+   "es": "Opacidad de la ventana"
+  },
+  {
+   "en": "Looking up…",
+   "es": "Consultando…"
+  },
+  {
+   "en": "Add API Key…",
+   "es": "Agregar clave de API…"
+  },
+  {
+   "en": "Looking up Curiosity and Perseverance needs a Mars Vista API key, pasted on the Download page",
+   "es": "Para consultar Curiosity y Perseverance se necesita una clave de API de Mars Vista, pegada en la página Descarga"
+  },
+  {
+   "en": "Try Again",
+   "es": "Reintentar"
+  },
+  {
+   "en": "Look Up Again",
+   "es": "Volver a consultar"
+  },
+  {
+   "en": "{favorites} to add",
+   "es": "{favorites} para agregar"
+  },
+  {
+   "en": "{n} favorite",
+   "es": "{n} favorito"
+  },
+  {
+   "en": "{n} favorites",
+   "es": "{n} favoritos"
+  },
+  {
+   "en": "Get Details",
+   "es": "Obtener detalles"
+  },
+  {
+   "en": "Every sol in the photo folder has been looked up already.",
+   "es": "Todos los soles de la carpeta de fotos ya se consultaron."
+  },
+  {
+   "en": "The next run continues where this one stopped.",
+   "es": "La próxima ejecución continúa donde se detuvo esta."
+  },
+  {
+   "en": "Opacity",
+   "es": "Opacidad"
+  },
+  {
+   "en": "Busy",
+   "es": "Ocupado"
+  },
+  {
+   "en": "Stop the current task before resetting settings.",
+   "es": "Detén la tarea actual antes de restablecer la configuración."
+  },
+  {
+   "en": "Stop the current task before moving the app's data.",
+   "es": "Detén la tarea actual antes de mover los datos de la app."
+  },
+  {
+   "en": "Stopped · finished photos are kept",
+   "es": "Detenido · las fotos terminadas se conservan"
+  },
+  {
+   "en": "Paused download stopped. Finished photos are kept.",
+   "es": "Descarga en pausa detenida. Las fotos terminadas se conservan."
+  },
+  {
+   "en": "No Photo Folder",
+   "es": "Sin carpeta de fotos"
+  },
+  {
+   "en": "Choose a folder to save photos in first.",
+   "es": "Primero elige una carpeta donde guardar las fotos."
+  },
+  {
+   "en": "Not a Folder",
+   "es": "No es una carpeta"
+  },
+  {
+   "en": "This folder doesn't exist. Create it?",
+   "es": "Esta carpeta no existe. ¿Crearla?"
+  },
+  {
+   "en": "Retrying photos that were unavailable at NASA before (Download > Retry Photos Unavailable at NASA).",
+   "es": "Reintentando las fotos que antes no estaban disponibles en la NASA (Descarga > Reintentar fotos no disponibles en la NASA)."
+  },
+  {
+   "en": "Paused · {rover} sol {sol}",
+   "es": "En pausa · {rover} sol {sol}"
+  },
+  {
+   "en": "click Resume to continue",
+   "es": "haz clic en Reanudar para continuar"
+  },
+  {
+   "en": "Download paused {time}",
+   "es": "Descarga en pausa a las {time}"
+  },
+  {
+   "en": "These photos or sols were skipped. Starting again retries them.",
+   "es": "Estas fotos o soles se omitieron. Al iniciar de nuevo se reintentan."
+  },
+  {
+   "en": "This run would download about:",
+   "es": "Esta ejecución descargaría aproximadamente:"
+  },
+  {
+   "en": "not included",
+   "es": "no incluido"
+  },
+  {
+   "en": "Gaps in existing sols aren't known yet. Run Full Check to include them in the estimate.",
+   "es": "Todavía no se conocen los huecos en los soles existentes. Ejecuta Revisión completa para incluirlos en la estimación."
+  },
+  {
+   "en": "Spirit and Opportunity come from NASA's archive, which doesn't publish photo counts per sol, so their photos are counted as the download goes. They use no Mars Vista requests.",
+   "es": "Spirit y Opportunity vienen del archivo de la NASA, que no publica la cantidad de fotos por sol, así que sus fotos se cuentan a medida que avanza la descarga. No usan solicitudes de Mars Vista."
+  },
+  {
+   "en": "With some cameras unticked, photo counts are upper bounds.",
+   "es": "Con algunas cámaras desmarcadas, la cantidad de fotos es un máximo."
+  },
+  {
+   "en": "Set under Options. This isn't an error: the download continues automatically.",
+   "es": "Se ajusta en Opciones. No es un error: la descarga continúa automáticamente."
+  },
+  {
+   "en": "● Mars Vista: no API key",
+   "es": "● Mars Vista: sin clave de API"
+  },
+  {
+   "en": "None (folder empty)",
+   "es": "Ninguno (carpeta vacía)"
+  },
+  {
+   "en": "not scanned",
+   "es": "sin escanear"
+  },
+  {
+   "en": "Stop and Quit?",
+   "es": "¿Detener y salir?"
+  },
+  {
+   "en": "A task is running. Stop it and quit? Finished photos are kept.",
+   "es": "Hay una tarea en curso. ¿Detenerla y salir? Las fotos terminadas se conservan."
+  },
+  {
+   "en": "sols {lo}..{hi}",
+   "es": "soles {lo}..{hi}"
+  },
+  {
+   "en": "Welcome to Red Dawn",
+   "es": "Te damos la bienvenida a Red Dawn"
+  },
+  {
+   "en": "Choose where the app keeps its files. Each can be on any drive, and they don't have to be on the drive the program runs from.",
+   "es": "Elige dónde guarda la app sus archivos. Cada uno puede estar en cualquier unidad, y no tienen que estar en la unidad desde la que se ejecuta el programa."
+  },
+  {
+   "en": "From {folder}",
+   "es": "Desde {folder}"
+  },
+  {
+   "en": "The program itself runs from {path}.",
+   "es": "El programa se ejecuta desde {path}."
+  },
+  {
+   "en": "Your Mars Vista API key is kept in {store}, not in a file.",
+   "es": "Tu clave de API de Mars Vista se guarda en {store}, no en un archivo."
+  },
+  {
+   "en": "Couldn't Use the Folder",
+   "es": "No se pudo usar la carpeta"
+  },
+  {
+   "en": "Drag to move this card up or down (from its title or any empty part of it)",
+   "es": "Arrastra para mover esta tarjeta hacia arriba o hacia abajo (desde su título o cualquier parte vacía)"
+  },
+  {
+   "en": "Photos come from NASA's Planetary Data System archive (no Mars Vista requests).",
+   "es": "Las fotos vienen del archivo Planetary Data System de la NASA (sin solicitudes a Mars Vista)."
+  },
+  {
+   "en": " and ",
+   "es": " y "
+  },
+  {
+   "en": "To start, {what}.",
+   "es": "Para empezar, {what}."
+  },
+  {
+   "en": "Play as a flipbook (P): the photos you selected, the flipbook shown, or this photo's whole camera folder",
+   "es": "Reproducir como animación (P): las fotos que seleccionaste, la animación que se muestra o toda la carpeta de cámara de esta foto"
+  },
+  {
+   "en": "Choose a photo, or select several, to play them as a flipbook",
+   "es": "Elige una foto, o selecciona varias, para reproducirlas como animación"
+  },
+  {
+   "en": "Add an API key on the Download page to look up when and where this photo was taken.",
+   "es": "Agrega una clave de API en la página Descarga para consultar cuándo y dónde se tomó esta foto."
+  },
+  {
+   "en": "Imported {favorites} from {file}",
+   "es": "Se importaron {favorites} de {file}"
+  },
+  {
+   "en": "Look up when and where the photos in the folder were taken:\n\n{per_rover}\n\nCuriosity and Perseverance use about one Mars Vista request per 100 photos, plus a size check of each photo on NASA's servers (nothing is downloaded). Spirit and Opportunity use a few requests to NASA's archive per sol.\n\nA whole library can take several hours. Stop keeps what's done, and the next run continues where it stopped. The photo folder isn't changed.\n\nStart?",
+   "es": "Consultar cuándo y dónde se tomaron las fotos de la carpeta:\n\n{per_rover}\n\nCuriosity y Perseverance usan aproximadamente una solicitud a Mars Vista por cada 100 fotos, más una verificación del tamaño de cada foto en los servidores de la NASA (no se descarga nada). Spirit y Opportunity usan unas pocas solicitudes al archivo de la NASA por sol.\n\nUna biblioteca completa puede tardar varias horas. Detener conserva lo hecho, y la próxima ejecución continúa donde se detuvo. La carpeta de fotos no se modifica.\n\n¿Empezar?"
+  },
+  {
+   "en": "{sols} looked up: {photos} of {files} matched to NASA's records ({new} new).",
+   "es": "{sols} consultados: {photos} de {files} coinciden con los registros de la NASA ({new} nuevas)."
+  },
+  {
+   "en": "{n} sol",
+   "es": "{n} sol"
+  },
+  {
+   "en": "{n} sols",
+   "es": "{n} soles"
+  },
+  {
+   "en": "{n} photo",
+   "es": "{n} foto"
+  },
+  {
+   "en": "{n} photos",
+   "es": "{n} fotos"
+  },
+  {
+   "en": "Get a free key at {link}. Saved in {store}.",
+   "es": "Obtén una clave gratis en {link}. Se guarda en {store}."
+  },
+  {
+   "en": "Language: {name}. It's used from the next start.",
+   "es": "Idioma: {name}. Se usa desde el próximo inicio."
+  },
+  {
+   "en": "Download limit turned off.",
+   "es": "Límite de descargas desactivado."
+  },
+  {
+   "en": "This path is a file, not a folder.",
+   "es": "Esta ruta es un archivo, no una carpeta."
+  },
+  {
+   "en": "Couldn't Create the Folder",
+   "es": "No se pudo crear la carpeta"
+  },
+  {
+   "en": "Created folder {folder}",
+   "es": "Se creó la carpeta {folder}"
+  },
+  {
+   "en": "Paused Download",
+   "es": "Descarga en pausa"
+  },
+  {
+   "en": "Resume Paused",
+   "es": "Reanudar la pausada"
+  },
+  {
+   "en": "Start New",
+   "es": "Iniciar una nueva"
+  },
+  {
+   "en": "(checking existing sols for gaps)",
+   "es": "(buscando huecos en los soles existentes)"
+  },
+  {
+   "en": "A full check compares every sol already on disk with Mars Vista to find missing photos.\n\nIt uses up to about {requests} API requests (you've used {used} of {limit} this hour) and can take 30-45 minutes for a large folder. Nothing is downloaded.\n\nContinue?",
+   "es": "Una revisión completa compara cada sol que ya está en el disco con Mars Vista para encontrar fotos faltantes.\n\nUsa hasta unas {requests} solicitudes a la API (usaste {used} de {limit} esta hora) y puede tardar de 30 a 45 minutos en una carpeta grande. No se descarga nada.\n\n¿Continuar?"
+  },
+  {
+   "en": "Download stopped {time}",
+   "es": "Descarga detenida a las {time}"
+  },
+  {
+   "en": "Download finished {time}",
+   "es": "Descarga terminada a las {time}"
+  },
+  {
+   "en": "ERROR: {message}",
+   "es": "ERROR: {message}"
+  },
+  {
+   "en": "Downloaded {downloaded} photos; {present} were already on disk; {unavailable} unavailable at NASA. {sols} checked.",
+   "es": "Se descargaron {downloaded} fotos; {present} ya estaban en el disco; {unavailable} no disponibles en la NASA. {sols} revisados."
+  },
+  {
+   "en": "Saving to {folder}",
+   "es": "Guardando en {folder}"
+  },
+  {
+   "en": "This folder doesn't exist yet; Start will offer to create it.",
+   "es": "Esta carpeta todavía no existe; Iniciar ofrecerá crearla."
+  },
+  {
+   "en": "unknown",
+   "es": "desconocido"
+  },
+  {
+   "en": "counted as it goes",
+   "es": "se cuenta sobre la marcha"
+  },
+  {
+   "en": "Needs about {n} Mars Vista API requests (the limit is 10,000 per hour).",
+   "es": "Necesita unas {n} solicitudes a la API de Mars Vista (el límite es 10,000 por hora)."
+  },
+  {
+   "en": "{n} requests this session · no limit",
+   "es": "{n} solicitudes en esta sesión · sin límite"
+  },
+  {
+   "en": "Mars Vista allows 10,000 requests per hour and 100,000 per day. This isn't an error: the run continues automatically.",
+   "es": "Mars Vista permite 10,000 solicitudes por hora y 100,000 por día. No es un error: la ejecución continúa automáticamente."
+  },
+  {
+   "en": "● Mars Vista: problem",
+   "es": "● Mars Vista: problema"
+  },
+  {
+   "en": "Speed (Last {n} s)",
+   "es": "Velocidad (últimos {n} s)"
+  },
+  {
+   "en": "Download speed averaged over the last {n} seconds. Change it under View > Units > Speed Averaged Over.",
+   "es": "Velocidad de descarga promediada en los últimos {n} segundos. Cámbialo en Ver > Unidades > Promedio de velocidad."
+  },
+  {
+   "en": "(this rover)",
+   "es": "(este róver)"
+  },
+  {
+   "en": "Choose a photo folder, then click Quick Scan.",
+   "es": "Elige una carpeta de fotos y haz clic en Escaneo rápido."
+  },
+  {
+   "en": "Library Status",
+   "es": "Estado de la biblioteca"
+  },
+  {
+   "en": "Activity",
+   "es": "Actividad"
+  },
+  {
+   "en": "To preview, {what}.",
+   "es": "Para la vista previa, {what}."
+  },
+  {
+   "en": "Reset View Options",
+   "es": "Restablecer opciones de vista"
+  },
+  {
+   "en": "Reset Settings to Defaults…",
+   "es": "Restablecer la configuración predeterminada…"
+  },
+  {
+   "en": "Open App Data Folder",
+   "es": "Abrir carpeta de datos de la app"
+  },
+  {
+   "en": "Report a Problem",
+   "es": "Informar un problema"
+  },
+  {
+   "en": "{photos} downloaded",
+   "es": "{photos} descargadas"
+  },
+  {
+   "en": "This file still matches no single NASA photo. NASA may no longer list this copy (for example an old thumbnail).",
+   "es": "Este archivo todavía no coincide con ninguna foto de la NASA. Es posible que la NASA ya no incluya esta copia (por ejemplo, una miniatura antigua)."
+  },
+  {
+   "en": "None found for this photo.",
+   "es": "No se encontró ninguno para esta foto."
+  },
+  {
+   "en": "Look up sol {sol}'s details again (the last try failed: {error})",
+   "es": "Volver a consultar los detalles del sol {sol} (el último intento falló: {error})"
+  },
+  {
+   "en": "Look up sol {sol} again and match its files to NASA's photos once more (catches photos added since, and look-ups that went wrong). Uses a few Mars Vista requests for Curiosity and Perseverance",
+   "es": "Volver a consultar el sol {sol} y emparejar otra vez sus archivos con las fotos de la NASA (encuentra fotos agregadas después y consultas que salieron mal). Usa algunas solicitudes a Mars Vista para Curiosity y Perseverance"
+  },
+  {
+   "en": "({n} already in Favorites)",
+   "es": "({n} ya en Favoritos)"
+  },
+  {
+   "en": "Add them?",
+   "es": "¿Agregarlos?"
+  },
+  {
+   "en": "Looking up {rovers} needs a Mars Vista API key. Paste it under API Key first.",
+   "es": "Para consultar {rovers} se necesita una clave de API de Mars Vista. Primero pégala en Clave de API."
+  },
+  {
+   "en": "Getting photo details started {time}",
+   "es": "Obtención de detalles de fotos iniciada a las {time}"
+  },
+  {
+   "en": "{photos} couldn't be matched (older copies and thumbnails NASA no longer lists); they show details for their whole sol where there are any.",
+   "es": "{photos} no se pudieron emparejar (copias antiguas y miniaturas que la NASA ya no incluye); muestran los detalles de todo su sol cuando los hay."
+  },
+  {
+   "en": "{sols}, {photos} matched, {unmatched} without a match",
+   "es": "{sols}, {photos} emparejadas, {unmatched} sin coincidencia"
+  },
+  {
+   "en": "Parallel downloads changed to {n} (from the next camera folder).",
+   "es": "Descargas en paralelo cambiadas a {n} (desde la próxima carpeta de cámara)."
+  },
+  {
+   "en": "Download resumed {time} at {rover} sol {sol}",
+   "es": "Descarga reanudada a las {time} en {rover} sol {sol}"
+  },
+  {
+   "en": "({on} of {total})",
+   "es": "({on} de {total})"
+  },
+  {
+   "en": "Full check stopped {time}",
+   "es": "Revisión completa detenida a las {time}"
+  },
+  {
+   "en": "Full check finished {time}",
+   "es": "Revisión completa terminada a las {time}"
+  },
+  {
+   "en": "Quick scan stopped {time}",
+   "es": "Escaneo rápido detenido a las {time}"
+  },
+  {
+   "en": "Quick scan finished {time}",
+   "es": "Escaneo rápido terminado a las {time}"
+  },
+  {
+   "en": "{n} Spirit/Opportunity folder(s) from another source were left as is, so nothing was duplicated.",
+   "es": "{n} carpeta(s) de Spirit/Opportunity de otra fuente se dejaron como estaban, así que no se duplicó nada."
+  },
+  {
+   "en": "none",
+   "es": "ninguno"
+  },
+  {
+   "en": "Expect about {n} pause(s) for the rate limit. The run continues automatically after each one.",
+   "es": "Espera unas {n} pausa(s) por el límite de solicitudes. La ejecución continúa automáticamente después de cada una."
+  },
+  {
+   "en": "⏸  Your download limit is reached ({limit}). Resumes in {wait}, about {time}.",
+   "es": "⏸  Se alcanzó tu límite de descargas ({limit}). Se reanuda en {wait}, cerca de las {time}."
+  },
+  {
+   "en": "⏸  NASA's image servers are busy. Retrying automatically.",
+   "es": "⏸  Los servidores de imágenes de la NASA están ocupados. Reintentando automáticamente."
+  },
+  {
+   "en": "Some downloads are being retried. No action needed.",
+   "es": "Algunas descargas se están reintentando. No hace falta hacer nada."
+  },
+  {
+   "en": "● Mars Vista: waiting",
+   "es": "● Mars Vista: en espera"
+  },
+  {
+   "en": "Starting…",
+   "es": "Iniciando…"
+  },
+  {
+   "en": "Estimating…",
+   "es": "Estimando…"
+  },
+  {
+   "en": "Not checked",
+   "es": "Sin revisar"
+  },
+  {
+   "en": "None found",
+   "es": "No se encontró ninguno"
+  },
+  {
+   "en": "{sols} on disk",
+   "es": "{sols} en el disco"
+  },
+  {
+   "en": "Last scanned: {when}",
+   "es": "Último escaneo: {when}"
+  },
+  {
+   "en": "Hide",
+   "es": "Ocultar"
+  },
+  {
+   "en": "Could not save settings: {error}",
+   "es": "No se pudo guardar la configuración: {error}"
+  },
+  {
+   "en": "Could not save the API key to Credential Manager ({error}); it will be used for this session.",
+   "es": "No se pudo guardar la clave de API en el Administrador de credenciales ({error}); se usará en esta sesión."
+  },
+  {
+   "en": "Cameras",
+   "es": "Cámaras"
+  },
+  {
+   "en": "Couldn't be looked up: {error}. Tried again when the Photos page is opened again.",
+   "es": "No se pudo consultar: {error}. Se vuelve a intentar al abrir de nuevo la página Fotos."
+  },
+  {
+   "en": "Couldn't read {path}:\n{error}",
+   "es": "No se pudo leer {path}:\n{error}"
+  },
+  {
+   "en": "{lines} not understood, so left out:",
+   "es": "{lines} sin entender, así que se omitieron:"
+  },
+  {
+   "en": "{n} line",
+   "es": "{n} línea"
+  },
+  {
+   "en": "{n} lines",
+   "es": "{n} líneas"
+  },
+  {
+   "en": "Download limit now {limit}.",
+   "es": "Límite de descargas ahora: {limit}."
+  },
+  {
+   "en": "You have a paused download ({rover} sol {sol}).\n\nYour choices have changed since it was paused. Resume it with its original choices, or start a new download with the current ones? (Starting new discards the paused position; downloaded photos are kept.)",
+   "es": "Tienes una descarga en pausa ({rover} sol {sol}).\n\nTus opciones cambiaron desde que se pausó. ¿Reanudarla con sus opciones originales o iniciar una descarga nueva con las actuales? (Iniciar una nueva descarta la posición en pausa; las fotos descargadas se conservan.)"
+  },
+  {
+   "en": "Full check started {time}",
+   "es": "Revisión completa iniciada a las {time}"
+  },
+  {
+   "en": "Quick scan started {time}",
+   "es": "Escaneo rápido iniciado a las {time}"
+  },
+  {
+   "en": "{n} problem(s).",
+   "es": "{n} problema(s)."
+  },
+  {
+   "en": "⏸  Waiting for Mars Vista rate limit ({reason}). Resumes in {wait}, about {time}.",
+   "es": "⏸  Esperando por el límite de solicitudes de Mars Vista ({reason}). Se reanuda en {wait}, cerca de las {time}."
+  },
+  {
+   "en": "● NASA busy",
+   "es": "● NASA ocupada"
+  },
+  {
+   "en": "Full check · {rover} · sol {sol}",
+   "es": "Revisión completa · {rover} · sol {sol}"
+  },
+  {
+   "en": "Couldn't reach Mars Vista: {error}",
+   "es": "No se pudo conectar con Mars Vista: {error}"
+  },
+  {
+   "en": "Download started {time}: {rovers}",
+   "es": "Descarga iniciada a las {time}: {rovers}"
+  },
+  {
+   "en": "up to {photos}",
+   "es": "hasta {photos}"
+  },
+  {
+   "en": "● Mars Vista: OK",
+   "es": "● Mars Vista: OK"
+  },
+  {
+   "en": "Scanning {rover} · sol folders {n} of {total}",
+   "es": "Escaneando {rover} · carpetas de sol {n} de {total}"
+  },
+  {
+   "en": "Scanning {rover}…",
+   "es": "Escaneando {rover}…"
+  },
+  {
+   "en": "sol {sol}",
+   "es": "sol {sol}"
+  },
+  {
+   "en": "Getting details…",
+   "es": "Obteniendo detalles…"
+  },
+  {
+   "en": "{rover} sol {sol}: {matched} matched now, {known} known before, {unmatched} without a match",
+   "es": "{rover} sol {sol}: {matched} emparejadas ahora, {known} ya conocidas, {unmatched} sin coincidencia"
+  },
+  {
+   "en": "resuming at sol {sol} (sols {lo}..{hi})",
+   "es": "reanudando en el sol {sol} (soles {lo}..{hi})"
+  },
+  {
+   "en": "rover {n} of {total}",
+   "es": "róver {n} de {total}"
+  },
+  {
+   "en": "Getting details · {rover} · sol {sol}",
+   "es": "Obteniendo detalles · {rover} · sol {sol}"
+  },
+  {
+   "en": "latest {sol}",
+   "es": "último {sol}"
+  },
+  {
+   "en": "{photos} matched",
+   "es": "{photos} emparejadas"
+  },
+  {
+   "en": "At the site's starting point",
+   "es": "En el punto de partida del sitio"
+  },
+  {
+   "en": "{place} of the site's starting point",
+   "es": "{place} del punto de partida del sitio"
+  },
+  {
+   "en": "The whole sol: this file couldn't be matched to one NASA photo",
+   "es": "Todo el sol: este archivo no se pudo emparejar con una foto de la NASA"
+  },
+  {
+   "en": "Site {site}",
+   "es": "Sitio {site}"
+  },
+  {
+   "en": "Sites {list} and {last}",
+   "es": "Sitios {list} y {last}"
+  },
+  {
+   "en": "{m} m north",
+   "es": "{m} m al norte"
+  },
+  {
+   "en": "{m} m south",
+   "es": "{m} m al sur"
+  },
+  {
+   "en": "{m} m east",
+   "es": "{m} m al este"
+  },
+  {
+   "en": "{m} m west",
+   "es": "{m} m al oeste"
+  },
+  {
+   "en": "{m} m lower",
+   "es": "{m} m más abajo"
+  },
+  {
+   "en": "{m} m higher",
+   "es": "{m} m más arriba"
+  },
+  {
+   "en": "Azimuth {az}°, elevation {el}°",
+   "es": "Acimut {az}°, elevación {el}°"
+  },
+  {
+   "en": "Photo page",
+   "es": "Página de la foto"
+  },
+  {
+   "en": "Original image",
+   "es": "Imagen original"
+  },
+  {
+   "en": "{first} to {last}",
+   "es": "{first} a {last}"
+  },
+  {
+   "en": "drive {n}",
+   "es": "trayecto {n}"
+  },
+  {
+   "en": "drives {first} to {last}",
+   "es": "trayectos {first} a {last}"
+  },
+  {
+   "en": "Browse",
+   "es": "Explorar"
+  },
+  {
+   "en": "Number",
+   "es": "Número"
+  },
+  {
+   "en": "Thumbnail Size",
+   "es": "Tamaño de miniaturas"
+  },
+  {
+   "en": "◀  Back to Thumbnails",
+   "es": "◀  Volver a las miniaturas"
+  },
+  {
+   "en": "Esc",
+   "es": "Esc"
+  },
+  {
+   "en": "Previous",
+   "es": "Anterior"
+  },
+  {
+   "en": "Left arrow",
+   "es": "Flecha izquierda"
+  },
+  {
+   "en": "Next",
+   "es": "Siguiente"
+  },
+  {
+   "en": "Right arrow",
+   "es": "Flecha derecha"
+  },
+  {
+   "en": "Fit",
+   "es": "Ajustar"
+  },
+  {
+   "en": "Fit the photo to the view (double-click the photo to switch)",
+   "es": "Ajustar la foto a la vista (doble clic en la foto para cambiar)"
+  },
+  {
+   "en": "Actual Size",
+   "es": "Tamaño real"
+  },
+  {
+   "en": "☆  Favorite",
+   "es": "☆  Favorita"
+  },
+  {
+   "en": "Add to Favorites, or remove (F)",
+   "es": "Agregar a Favoritos, o quitar (F)"
+  },
+  {
+   "en": "Details",
+   "es": "Detalles"
+  },
+  {
+   "en": "Click to view full size",
+   "es": "Haz clic para ver a tamaño completo"
+  },
+  {
+   "en": "Why it's a favorite (optional)",
+   "es": "Por qué es favorita (opcional)"
+  },
+  {
+   "en": "☆  Add to Favorites",
+   "es": "☆  Agregar a Favoritos"
+  },
+  {
+   "en": "View Full Size",
+   "es": "Ver en grande"
+  },
+  {
+   "en": "★  All Favorite Photos",
+   "es": "★  Todas las fotos favoritas"
+  },
+  {
+   "en": "Your favorite photos, from every rover",
+   "es": "Tus fotos favoritas, de todos los róveres"
+  },
+  {
+   "en": "Newest Downloads",
+   "es": "Descargas recientes"
+  },
+  {
+   "en": "Photos saved since the app started, newest last, from every rover",
+   "es": "Fotos guardadas desde que se abrió la app, las más recientes al final, de todos los róveres"
+  },
+  {
+   "en": "Favorites · Loading…",
+   "es": "Favoritos · Cargando…"
+  },
+  {
+   "en": "No favorite photos yet. Choose a photo and click Add to Favorites, or press F. Sols and camera folders you add (right-click them) are listed under Favorites.",
+   "es": "Todavía no hay fotos favoritas. Elige una foto y haz clic en Agregar a Favoritos, o presiona F. Los soles y las carpetas de cámara que agregues (con clic derecho) aparecen en Favoritos."
+  },
+  {
+   "en": "None of your favorite photos are in this photo folder.",
+   "es": "Ninguna de tus fotos favoritas está en esta carpeta de fotos."
+  },
+  {
+   "en": "New Flipbook…",
+   "es": "Nueva animación…"
+  },
+  {
+   "en": "{n} chosen photo",
+   "es": "{n} foto elegida"
+  },
+  {
+   "en": "{n} chosen photos",
+   "es": "{n} fotos elegidas"
+  },
+  {
+   "en": "New Flipbook",
+   "es": "Nueva animación"
+  },
+  {
+   "en": "Name:",
+   "es": "Nombre:"
+  },
+  {
+   "en": "Favorite Note",
+   "es": "Nota de favorito"
+  },
+  {
+   "en": "Delete removes frames · Ctrl+C, Ctrl+V copy and paste · right-click for more · P plays",
+   "es": "Supr quita fotogramas · Ctrl+C, Ctrl+V copian y pegan · clic derecho para más · P reproduce"
+  },
+  {
+   "en": "Rename Flipbook",
+   "es": "Cambiar nombre de la animación"
+  },
+  {
+   "en": "Unknown",
+   "es": "Desconocido"
+  },
+  {
+   "en": "Rover",
+   "es": "Róver"
+  },
+  {
+   "en": "Go To Sol",
+   "es": "Ir al sol"
+  },
+  {
+   "en": "Sol",
+   "es": "Sol"
+  },
+  {
+   "en": "Note",
+   "es": "Nota"
+  },
+  {
+   "en": "Choose a photo folder on the Download page.",
+   "es": "Elige una carpeta de fotos en la página Descarga."
+  },
+  {
+   "en": "No sols in this rover's folder yet.",
+   "es": "Todavía no hay soles en la carpeta de este róver."
+  },
+  {
+   "en": "{n} saved flipbook",
+   "es": "{n} animación guardada"
+  },
+  {
+   "en": "{n} saved flipbooks",
+   "es": "{n} animaciones guardadas"
+  },
+  {
+   "en": "Flipbooks",
+   "es": "Animaciones"
+  },
+  {
+   "en": "Saved flipbooks are listed under Flipbooks. To make one, open a photo at full size, choose From and To below it, and click Save Flipbook…",
+   "es": "Las animaciones guardadas aparecen en Animaciones. Para crear una, abre una foto a tamaño completo, elige Desde y Hasta debajo de ella y haz clic en Guardar animación…"
+  },
+  {
+   "en": "All Cameras",
+   "es": "Todas las cámaras"
+  },
+  {
+   "en": "Loading photos…",
+   "es": "Cargando fotos…"
+  },
+  {
+   "en": "Favorites",
+   "es": "Favoritos"
+  },
+  {
+   "en": "Choose a photo folder on the Download page to see your favorites.",
+   "es": "Elige una carpeta de fotos en la página Descarga para ver tus favoritos."
+  },
+  {
+   "en": "The selected photos (F)",
+   "es": "Las fotos seleccionadas (F)"
+  },
+  {
+   "en": "★  Favorite",
+   "es": "★  Favorita"
+  },
+  {
+   "en": "★  Remove from Favorites",
+   "es": "★  Quitar de Favoritos"
+  },
+  {
+   "en": "Copy",
+   "es": "Copiar"
+  },
+  {
+   "en": "Move Earlier",
+   "es": "Mover antes"
+  },
+  {
+   "en": "Move Later",
+   "es": "Mover después"
+  },
+  {
+   "en": "Reverse All Frames",
+   "es": "Invertir todos los fotogramas"
+  },
+  {
+   "en": "Play From Here",
+   "es": "Reproducir desde aquí"
+  },
+  {
+   "en": "Add to Flipbook",
+   "es": "Agregar a una animación"
+  },
+  {
+   "en": "To paste into a flipbook",
+   "es": "Para pegar en una animación"
+  },
+  {
+   "en": "Reading the camera folder…",
+   "es": "Leyendo la carpeta de cámara…"
+  },
+  {
+   "en": "Nothing to play",
+   "es": "No hay nada que reproducir"
+  },
+  {
+   "en": "Reversed the flipbook's frames",
+   "es": "Se invirtieron los fotogramas de la animación"
+  },
+  {
+   "en": "Save as New Flipbook",
+   "es": "Guardar como nueva animación"
+  },
+  {
+   "en": "Save Flipbook",
+   "es": "Guardar animación"
+  },
+  {
+   "en": "Nothing to export",
+   "es": "No hay nada que exportar"
+  },
+  {
+   "en": "Choose a photo folder on the Download page to play this flipbook.",
+   "es": "Elige una carpeta de fotos en la página Descarga para reproducir esta animación."
+  },
+  {
+   "en": "None of this flipbook's photos are in this photo folder.",
+   "es": "Ninguna de las fotos de esta animación está en esta carpeta de fotos."
+  },
+  {
+   "en": "{n} frame",
+   "es": "{n} fotograma"
+  },
+  {
+   "en": "{n} frames",
+   "es": "{n} fotogramas"
+  },
+  {
+   "en": "Choose a photo to see its details.",
+   "es": "Elige una foto para ver sus detalles."
+  },
+  {
+   "en": "The photo folder doesn't exist yet.",
+   "es": "La carpeta de fotos todavía no existe."
+  },
+  {
+   "en": "No photos for sol {want}; showing sol {best}, the nearest one.",
+   "es": "No hay fotos del sol {want}; se muestra el sol {best}, el más cercano."
+  },
+  {
+   "en": "No photos downloaded yet.",
+   "es": "Todavía no se descargaron fotos."
+  },
+  {
+   "en": "No photos in this sol's folder.",
+   "es": "No hay fotos en la carpeta de este sol."
+  },
+  {
+   "en": "No photos in this camera's folder.",
+   "es": "No hay fotos en la carpeta de esta cámara."
+  },
+  {
+   "en": "★  In Favorites",
+   "es": "★  En Favoritos"
+  },
+  {
+   "en": "Remove from Favorites (F)",
+   "es": "Quitar de Favoritos (F)"
+  },
+  {
+   "en": "Add to Favorites (F)",
+   "es": "Agregar a Favoritos (F)"
+  },
+  {
+   "en": "Remove Sol {sol} from Favorites",
+   "es": "Quitar el sol {sol} de Favoritos"
+  },
+  {
+   "en": "Add Sol {sol} to Favorites",
+   "es": "Agregar el sol {sol} a Favoritos"
+  },
+  {
+   "en": "Remove the {camera} Folder from Favorites",
+   "es": "Quitar la carpeta {camera} de Favoritos"
+  },
+  {
+   "en": "Add the {camera} Folder to Favorites",
+   "es": "Agregar la carpeta {camera} a Favoritos"
+  },
+  {
+   "en": "Edit Note…",
+   "es": "Editar nota…"
+  },
+  {
+   "en": "Remove from Favorites",
+   "es": "Quitar de Favoritos"
+  },
+  {
+   "en": "Remove Frame from Flipbook",
+   "es": "Quitar fotograma de la animación"
+  },
+  {
+   "en": "Duplicate Frame",
+   "es": "Duplicar fotograma"
+  },
+  {
+   "en": "Paste After",
+   "es": "Pegar después"
+  },
+  {
+   "en": "Made the flipbook “{name}” with {photos}",
+   "es": "Se creó la animación “{name}” con {photos}"
+  },
+  {
+   "en": "Added {photos} to the flipbook “{name}”",
+   "es": "Se agregaron {photos} a la animación “{name}”"
+  },
+  {
+   "en": "Note for {what}:",
+   "es": "Nota para {what}:"
+  },
+  {
+   "en": "{name} (copy)",
+   "es": "{name} (copia)"
+  },
+  {
+   "en": "Saved the flipbook “{name}” ({frames}): it's in the Flipbooks tab",
+   "es": "Se guardó la animación “{name}” ({frames}): está en la pestaña Animaciones"
+  },
+  {
+   "en": "The camera folder is still being read; try Export again in a moment",
+   "es": "Todavía se está leyendo la carpeta de cámara; vuelve a intentar Exportar en un momento"
+  },
+  {
+   "en": "This flipbook has no frames left. Paste photos into it (Ctrl+V) or delete it.",
+   "es": "Esta animación ya no tiene fotogramas. Pega fotos en ella (Ctrl+V) o elimínala."
+  },
+  {
+   "en": "Removed {frames} from the flipbook",
+   "es": "Se quitaron {frames} de la animación"
+  },
+  {
+   "en": "Paste works in a flipbook: open one in the Flipbooks tab, then press Ctrl+V",
+   "es": "Pegar funciona dentro de una animación: abre una en la pestaña Animaciones y presiona Ctrl+V"
+  },
+  {
+   "en": "Pasted {photos}",
+   "es": "Se pegaron {photos}"
+  },
+  {
+   "en": "Delete Flipbook",
+   "es": "Eliminar animación"
+  },
+  {
+   "en": "File not found",
+   "es": "No se encontró el archivo"
+  },
+  {
+   "en": "{w} × {h} pixels",
+   "es": "{w} × {h} píxeles"
+  },
+  {
+   "en": "{n} of {total}",
+   "es": "{n} de {total}"
+  },
+  {
+   "en": "No photos in this folder yet. Downloaded photos appear here.",
+   "es": "Todavía no hay fotos en esta carpeta. Las fotos descargadas aparecen aquí."
+  },
+  {
+   "en": "Around {date} on Earth",
+   "es": "Alrededor del {date} en la Tierra"
+  },
+  {
+   "en": "Saved flipbooks are listed here. To make one, open a photo at full size, choose From and To below it, and click Save Flipbook…",
+   "es": "Las animaciones guardadas aparecen aquí. Para crear una, abre una foto a tamaño completo, elige Desde y Hasta debajo de ella y haz clic en Guardar animación…"
+  },
+  {
+   "en": "Choose a flipbook to play it.",
+   "es": "Elige una animación para reproducirla."
+  },
+  {
+   "en": "{n} favorite photo",
+   "es": "{n} foto favorita"
+  },
+  {
+   "en": "{n} favorite photos",
+   "es": "{n} fotos favoritas"
+  },
+  {
+   "en": "{n} favorite folder",
+   "es": "{n} carpeta favorita"
+  },
+  {
+   "en": "{n} favorite folders",
+   "es": "{n} carpetas favoritas"
+  },
+  {
+   "en": "counting photos ({done} of {total} sols)",
+   "es": "contando fotos ({done} de {total} soles)"
+  },
+  {
+   "en": "{n} not in this photo folder",
+   "es": "{n} no están en esta carpeta de fotos"
+  },
+  {
+   "en": "There's no {rover} folder in this photo folder.",
+   "es": "No hay una carpeta {rover} en esta carpeta de fotos."
+  },
+  {
+   "en": "Sol {sol} isn't in this photo folder.",
+   "es": "El sol {sol} no está en esta carpeta de fotos."
+  },
+  {
+   "en": "{n} photos selected",
+   "es": "{n} fotos seleccionadas"
+  },
+  {
+   "en": "Rename…",
+   "es": "Cambiar nombre…"
+  },
+  {
+   "en": "★  Remove {n} Photos from Favorites",
+   "es": "★  Quitar {n} fotos de Favoritos"
+  },
+  {
+   "en": "☆  Add {n} Photos to Favorites",
+   "es": "☆  Agregar {n} fotos a Favoritos"
+  },
+  {
+   "en": "Remove {n} Frames from Flipbook",
+   "es": "Quitar {n} fotogramas de la animación"
+  },
+  {
+   "en": "Duplicate {n} Frames",
+   "es": "Duplicar {n} fotogramas"
+  },
+  {
+   "en": "Paste 1 Photo After",
+   "es": "Pegar 1 foto después"
+  },
+  {
+   "en": "Add {n} Photos to Flipbook",
+   "es": "Agregar {n} fotos a una animación"
+  },
+  {
+   "en": "{n} selected photo",
+   "es": "{n} foto seleccionada"
+  },
+  {
+   "en": "{n} selected photos",
+   "es": "{n} fotos seleccionadas"
+  },
+  {
+   "en": "Copied {photos}: paste them into a flipbook with Ctrl+V",
+   "es": "Se copiaron {photos}: pégalas en una animación con Ctrl+V"
+  },
+  {
+   "en": "★  Remove {n} from Favorites",
+   "es": "★  Quitar {n} de Favoritos"
+  },
+  {
+   "en": "☆  Add {n} to Favorites",
+   "es": "☆  Agregar {n} a Favoritos"
+  },
+  {
+   "en": "Couldn't read the photos of “{name}” in this photo folder; nothing was added",
+   "es": "No se pudieron leer las fotos de “{name}” en esta carpeta de fotos; no se agregó nada"
+  },
+  {
+   "en": "Plays the {photos} backwards",
+   "es": "Reproduce las {photos} al revés"
+  },
+  {
+   "en": "Plays the {photos}",
+   "es": "Reproduce las {photos}"
+  },
+  {
+   "en": "Delete the flipbook “{name}”? Its photos are kept.",
+   "es": "¿Eliminar la animación “{name}”? Sus fotos se conservan."
+  },
+  {
+   "en": "Paste {n} Photos After",
+   "es": "Pegar {n} fotos después"
+  },
+  {
+   "en": "Around {date}",
+   "es": "Alrededor del {date}"
+  },
+  {
+   "en": "photos {first}–{last}",
+   "es": "fotos {first}–{last}"
+  },
+  {
+   "en": "Plays {camera}: {photos} backwards",
+   "es": "Reproduce {camera}: {photos} al revés"
+  },
+  {
+   "en": "Plays {camera}: {photos}",
+   "es": "Reproduce {camera}: {photos}"
+  },
+  {
+   "en": "{rover}: list of sols could not be fetched: {error}",
+   "es": "{rover}: no se pudo obtener la lista de soles: {error}"
+  },
+  {
+   "en": "listing photos",
+   "es": "listando fotos"
+  },
+  {
+   "en": "{rover} sol {sol}: listing failed: {error}",
+   "es": "{rover} sol {sol}: falló el listado: {error}"
+  },
+  {
+   "en": "{n} photo(s) from another source (such as NASA's old gallery); the archive lists {listed}. Left as is, so nothing is duplicated.",
+   "es": "{n} foto(s) de otra fuente (como la antigua galería de la NASA); el archivo incluye {listed}. Se deja como está, así que no se duplica nada."
+  },
+  {
+   "en": "new folder, {n} file(s)",
+   "es": "carpeta nueva, {n} archivo(s)"
+  },
+  {
+   "en": "{have} on disk, {n} listed",
+   "es": "{have} en el disco, {n} en la lista"
+  },
+  {
+   "en": "skipping {n} photo(s) NASA refused on an earlier run",
+   "es": "omitiendo {n} foto(s) que la NASA rechazó en una ejecución anterior"
+  },
+  {
+   "en": "{have} already on disk, downloading {n}",
+   "es": "{have} ya en el disco, descargando {n}"
+  },
+  {
+   "en": "NASA refused {file} (HTTP {status}); remembered and skipped from now on",
+   "es": "La NASA rechazó {file} (HTTP {status}); se recuerda y se omite de ahora en adelante"
+  },
+  {
+   "en": "photo {id} not downloaded: {error}",
+   "es": "la foto {id} no se descargó: {error}"
+  },
+  {
+   "en": "photo {id}: {error}",
+   "es": "foto {id}: {error}"
+  },
+  {
+   "en": "{rover}: checked {n} sols, now at sol {sol}",
+   "es": "{rover}: {n} soles revisados, ahora en el sol {sol}"
+  },
+  {
+   "en": "checking sizes of {n} photos...",
+   "es": "revisando el tamaño de {n} fotos..."
+  },
+  {
+   "en": "saved {kb} KB ({file})",
+   "es": "guardado: {kb} KB ({file})"
+  },
+  {
+   "en": "new sol, {files} file(s) in {cameras} camera(s)",
+   "es": "sol nuevo, {files} archivo(s) en {cameras} cámara(s)"
+  },
+  {
+   "en": "listing photos ({n} on disk)",
+   "es": "listando fotos ({n} en el disco)"
+  },
+  {
+   "en": "({n} skipped: NASA refused them before)",
+   "es": "({n} omitidas: la NASA las rechazó antes)"
+  },
+  {
+   "en": "{file} is already here (same bytes)",
+   "es": "{file} ya está aquí (mismos bytes)"
+  },
+  {
+   "en": "complete, {n} photo(s) on disk match the list",
+   "es": "completo, {n} foto(s) en el disco coinciden con la lista"
+  },
+  {
+   "en": "complete by camera, {n} photo(s) on disk ({cameras})",
+   "es": "completo por cámara, {n} foto(s) en el disco ({cameras})"
+  },
+  {
+   "en": "Download",
+   "es": "Descarga"
+  },
+  {
+   "en": "Download photos and check the folder (Ctrl+1)",
+   "es": "Descargar fotos y revisar la carpeta (Ctrl+1)"
+  },
+  {
+   "en": "Look through the downloaded photos (Ctrl+2)",
+   "es": "Ver las fotos descargadas (Ctrl+2)"
+  },
+  {
+   "en": "Download Page",
+   "es": "Página Descarga"
+  },
+  {
+   "en": "Photos Page",
+   "es": "Página Fotos"
+  },
+  {
+   "en": "Photo Folder",
+   "es": "Carpeta de fotos"
+  },
+  {
+   "en": "API Key",
+   "es": "Clave de API"
+  },
+  {
+   "en": "Rovers",
+   "es": "Róveres"
+  },
+  {
+   "en": "Options",
+   "es": "Opciones"
+  },
+  {
+   "en": "Progress",
+   "es": "Progreso"
+  },
+  {
+   "en": "Mars Vista API Usage (Estimated)",
+   "es": "Uso de la API de Mars Vista (estimado)"
+  },
+  {
+   "en": "On Disk",
+   "es": "En el disco"
+  },
+  {
+   "en": "Available Online",
+   "es": "Disponible en línea"
+  },
+  {
+   "en": "Latest Sol",
+   "es": "Último sol"
+  },
+  {
+   "en": "To Download",
+   "es": "Por descargar"
+  },
+  {
+   "en": "Gaps in Existing Sols",
+   "es": "Huecos en soles existentes"
+  },
+  {
+   "en": "Photos Downloaded",
+   "es": "Fotos descargadas"
+  },
+  {
+   "en": "Already Had",
+   "es": "Ya estaban"
+  },
+  {
+   "en": "Data Downloaded",
+   "es": "Datos descargados"
+  },
+  {
+   "en": "Photo Rate",
+   "es": "Ritmo de fotos"
+  },
+  {
+   "en": "Average Speed",
+   "es": "Velocidad media"
+  },
+  {
+   "en": "Unavailable at NASA",
+   "es": "No disponibles en la NASA"
+  },
+  {
+   "en": "Errors",
+   "es": "Errores"
+  },
+  {
+   "en": "Time Left",
+   "es": "Tiempo restante"
+  },
+  {
+   "en": "Elapsed",
+   "es": "Transcurrido"
+  },
+  {
+   "en": "Size of the photos saved to the folder in this run.",
+   "es": "Tamaño de las fotos guardadas en la carpeta en esta ejecución."
+  },
+  {
+   "en": "Download speed, averaged over a recent window (View > Units > Speed Averaged Over).",
+   "es": "Velocidad de descarga, promediada en un intervalo reciente (Ver > Unidades > Promedio de velocidad)."
+  },
+  {
+   "en": "Average download speed since the run started, including waits.",
+   "es": "Velocidad media de descarga desde que empezó la ejecución, incluidas las esperas."
+  },
+  {
+   "en": "Photos saved per second over the same window as Speed.",
+   "es": "Fotos guardadas por segundo en el mismo intervalo que Velocidad."
+  },
+  {
+   "en": "Photos that were already in the folder: in sols that were already complete, or found while filling in a sol.",
+   "es": "Fotos que ya estaban en la carpeta: en soles que ya estaban completos o encontradas al completar un sol."
+  },
+  {
+   "en": "Photos NASA's image servers won't send (HTTP 403/404), usually older images NASA no longer serves. They can't be downloaded, so they're remembered and skipped on later runs instead of counting as missing. Download > Retry Photos Unavailable at NASA tries them all again.",
+   "es": "Fotos que los servidores de imágenes de la NASA no envían (HTTP 403/404), por lo general imágenes antiguas que la NASA ya no ofrece. No se pueden descargar, así que se recuerdan y se omiten en las ejecuciones siguientes en lugar de contarse como faltantes. Descarga > Reintentar fotos no disponibles en la NASA las vuelve a intentar todas."
+  },
+  {
+   "en": "For the rover being downloaded. Estimated from how fast sols went by over the last two minutes, and with a download limit on, from how many photos sols need at the limit's pace. It changes when the download moves from sols you already have to new ones. While waiting for a limit, it counts down.",
+   "es": "Para el róver que se está descargando. Se estima según la rapidez con que avanzaron los soles en los últimos dos minutos y, con un límite de descargas activado, según cuántas fotos necesitan los soles al ritmo del límite. Cambia cuando la descarga pasa de los soles que ya tienes a los nuevos. Mientras espera por un límite, va en cuenta regresiva."
+  },
+  {
+   "en": "This Hour",
+   "es": "Esta hora"
+  },
+  {
+   "en": "Today",
+   "es": "Hoy"
+  },
+  {
+   "en": "Start",
+   "es": "Iniciar"
+  },
+  {
+   "en": "Stop Download",
+   "es": "Detener descarga"
+  },
+  {
+   "en": "Stop Scan",
+   "es": "Detener escaneo"
+  },
+  {
+   "en": "Stop Full Check",
+   "es": "Detener revisión completa"
+  },
+  {
+   "en": "Stop Preview",
+   "es": "Detener vista previa"
+  },
+  {
+   "en": "Stop Details Lookup",
+   "es": "Detener consulta de detalles"
+  },
+  {
+   "en": "Theme",
+   "es": "Tema"
+  },
+  {
+   "en": "Match Operating System",
+   "es": "Igual que el sistema operativo"
+  },
+  {
+   "en": "Data",
+   "es": "Datos"
+  },
+  {
+   "en": "Auto",
+   "es": "Automático"
+  },
+  {
+   "en": "KB",
+   "es": "KB"
+  },
+  {
+   "en": "MB",
+   "es": "MB"
+  },
+  {
+   "en": "GB",
+   "es": "GB"
+  },
+  {
+   "en": "TB",
+   "es": "TB"
+  },
+  {
+   "en": "KB/s",
+   "es": "KB/s"
+  },
+  {
+   "en": "MB/s",
+   "es": "MB/s"
+  },
+  {
+   "en": "Mbit/s",
+   "es": "Mbit/s"
+  },
+  {
+   "en": "Speed Averaged Over",
+   "es": "Promedio de velocidad"
+  },
+  {
+   "en": "5 Seconds",
+   "es": "5 segundos"
+  },
+  {
+   "en": "10 Seconds",
+   "es": "10 segundos"
+  },
+  {
+   "en": "30 Seconds",
+   "es": "30 segundos"
+  },
+  {
+   "en": "60 Seconds",
+   "es": "60 segundos"
+  },
+  {
+   "en": "Per Minute",
+   "es": "Por minuto"
+  },
+  {
+   "en": "Per Hour",
+   "es": "Por hora"
+  },
+  {
+   "en": "Per Day",
+   "es": "Por día"
+  },
+  {
+   "en": "{n} photos per minute",
+   "es": "{n} fotos por minuto"
+  },
+  {
+   "en": "{n} photos per hour",
+   "es": "{n} fotos por hora"
+  },
+  {
+   "en": "{n} photos per day",
+   "es": "{n} fotos por día"
+  },
+  {
+   "en": "daily limit",
+   "es": "límite diario"
+  },
+  {
+   "en": "hourly limit",
+   "es": "límite por hora"
+  },
+  {
+   "en": "Windows Credential Manager",
+   "es": "el Administrador de credenciales de Windows"
+  },
+  {
+   "en": "the macOS Keychain",
+   "es": "el Llavero de macOS"
+  },
+  {
+   "en": "your system's keyring",
+   "es": "el llavero de tu sistema"
+  },
+  {
+   "en": "New Sols",
+   "es": "Soles nuevos"
+  },
+  {
+   "en": "New Photos",
+   "es": "Fotos nuevas"
+  },
+  {
+   "en": "Gap Fills",
+   "es": "Huecos por llenar"
+  },
+  {
+   "en": "Camera",
+   "es": "Cámara"
+  },
+  {
+   "en": "Earth Date",
+   "es": "Fecha en la Tierra"
+  },
+  {
+   "en": "Image Size",
+   "es": "Tamaño de la imagen"
+  },
+  {
+   "en": "File Size",
+   "es": "Tamaño del archivo"
+  },
+  {
+   "en": "File",
+   "es": "Archivo"
+  },
+  {
+   "en": "Taken",
+   "es": "Tomada"
+  },
+  {
+   "en": "Mars Local Time",
+   "es": "Hora local de Marte"
+  },
+  {
+   "en": "Where",
+   "es": "Dónde"
+  },
+  {
+   "en": "Position",
+   "es": "Posición"
+  },
+  {
+   "en": "Pointing",
+   "es": "Orientación"
+  },
+  {
+   "en": "Filter",
+   "es": "Filtro"
+  },
+  {
+   "en": "Credit",
+   "es": "Crédito"
+  },
+  {
+   "en": "NASA",
+   "es": "NASA"
+  },
+  {
+   "en": "Sol's Photos Taken",
+   "es": "Fotos del sol tomadas"
+  },
+  {
+   "en": "Details For",
+   "es": "Detalles de"
+  },
+  {
+   "en": "More Details",
+   "es": "Más detalles"
+  },
+  {
+   "en": "Looked Up Again",
+   "es": "Consultado de nuevo"
+  },
+  {
+   "en": "Jan",
+   "note": "month",
+   "es": "ene"
+  },
+  {
+   "en": "Feb",
+   "note": "month",
+   "es": "feb"
+  },
+  {
+   "en": "Mar",
+   "note": "month",
+   "es": "mar"
+  },
+  {
+   "en": "Apr",
+   "note": "month",
+   "es": "abr"
+  },
+  {
+   "en": "May",
+   "note": "month",
+   "es": "may"
+  },
+  {
+   "en": "Jun",
+   "note": "month",
+   "es": "jun"
+  },
+  {
+   "en": "Jul",
+   "note": "month",
+   "es": "jul"
+  },
+  {
+   "en": "Aug",
+   "note": "month",
+   "es": "ago"
+  },
+  {
+   "en": "Sep",
+   "note": "month",
+   "es": "sept"
+  },
+  {
+   "en": "Oct",
+   "note": "month",
+   "es": "oct"
+  },
+  {
+   "en": "Nov",
+   "note": "month",
+   "es": "nov"
+  },
+  {
+   "en": "Dec",
+   "note": "month",
+   "es": "dic"
+  },
+  {
+   "en": "Front Hazard Avoidance Camera",
+   "es": "Cámara frontal para evitar peligros"
+  },
+  {
+   "en": "Rear Hazard Avoidance Camera",
+   "es": "Cámara trasera para evitar peligros"
+  },
+  {
+   "en": "Mast Camera",
+   "es": "Cámara del mástil"
+  },
+  {
+   "en": "Chemistry and Camera Complex",
+   "es": "Complejo de química y cámara"
+  },
+  {
+   "en": "Mars Hand Lens Imager",
+   "es": "Cámara de lupa de Marte"
+  },
+  {
+   "en": "Mars Descent Imager",
+   "es": "Cámara de descenso a Marte"
+  },
+  {
+   "en": "Navigation Camera",
+   "es": "Cámara de navegación"
+  },
+  {
+   "en": "Rover Up-Look Camera",
+   "es": "Cámara del róver hacia arriba"
+  },
+  {
+   "en": "Rover Down-Look Camera",
+   "es": "Cámara del róver hacia abajo"
+  },
+  {
+   "en": "Descent Stage Down-Look Camera",
+   "es": "Cámara de la etapa de descenso hacia abajo"
+  },
+  {
+   "en": "Parachute Up-Look Camera A",
+   "es": "Cámara del paracaídas hacia arriba A"
+  },
+  {
+   "en": "Parachute Up-Look Camera B",
+   "es": "Cámara del paracaídas hacia arriba B"
+  },
+  {
+   "en": "Navigation Camera, Left",
+   "es": "Cámara de navegación, izquierda"
+  },
+  {
+   "en": "Navigation Camera, Right",
+   "es": "Cámara de navegación, derecha"
+  },
+  {
+   "en": "Mastcam-Z, Left",
+   "es": "Mastcam-Z, izquierda"
+  },
+  {
+   "en": "Mastcam-Z, Right",
+   "es": "Mastcam-Z, derecha"
+  },
+  {
+   "en": "Front Hazard Avoidance Camera, Left",
+   "es": "Cámara frontal para evitar peligros, izquierda"
+  },
+  {
+   "en": "Front Hazard Avoidance Camera, Right",
+   "es": "Cámara frontal para evitar peligros, derecha"
+  },
+  {
+   "en": "Rear Hazard Avoidance Camera, Left",
+   "es": "Cámara trasera para evitar peligros, izquierda"
+  },
+  {
+   "en": "Rear Hazard Avoidance Camera, Right",
+   "es": "Cámara trasera para evitar peligros, derecha"
+  },
+  {
+   "en": "MEDA SkyCam",
+   "es": "MEDA SkyCam"
+  },
+  {
+   "en": "SHERLOC WATSON Camera",
+   "es": "Cámara SHERLOC WATSON"
+  },
+  {
+   "en": "SHERLOC Context Imager",
+   "es": "Cámara de contexto SHERLOC"
+  },
+  {
+   "en": "SuperCam Remote Micro-Imager",
+   "es": "Microcámara remota de SuperCam"
+  },
+  {
+   "en": "Lander Vision System Camera",
+   "es": "Cámara del sistema de visión para el aterrizaje"
+  },
+  {
+   "en": "PIXL Micro-Context Camera",
+   "es": "Cámara de microcontexto PIXL"
+  },
+  {
+   "en": "CacheCam",
+   "es": "CacheCam"
+  },
+  {
+   "en": "Panoramic Camera",
+   "es": "Cámara panorámica"
+  },
+  {
+   "en": "Microscopic Imager",
+   "es": "Cámara microscópica"
+  },
+  {
+   "en": "Entry, Descent and Landing Camera",
+   "es": "Cámara de entrada, descenso y aterrizaje"
+  },
+  {
+   "en": "Light Themes",
+   "es": "Temas claros"
+  },
+  {
+   "en": "Light",
+   "es": "Claro"
+  },
+  {
+   "en": "Dark Themes",
+   "es": "Temas oscuros"
+  },
+  {
+   "en": "Dark",
+   "es": "Oscuro"
+  },
+  {
+   "en": "High Contrast",
+   "es": "Alto contraste"
+  },
+  {
+   "en": "Space",
+   "es": "Espacio"
+  },
+  {
+   "en": "Mars Day",
+   "es": "Día marciano"
+  },
+  {
+   "en": "Red Planet",
+   "es": "Planeta rojo"
+  },
+  {
+   "en": "Martian Dusk",
+   "es": "Atardecer marciano"
+  },
+  {
+   "en": "Deep Space",
+   "es": "Espacio profundo"
+  },
+  {
+   "en": "Nebula",
+   "es": "Nebulosa"
+  },
+  {
+   "en": "Aurora",
+   "es": "Aurora"
+  },
+  {
+   "en": "Starlight",
+   "es": "Luz estelar"
+  },
+  {
+   "en": "Solar Flare",
+   "es": "Llamarada solar"
+  },
+  {
+   "en": "Eclipse",
+   "es": "Eclipse"
+  },
+  {
+   "en": "Supernova",
+   "es": "Supernova"
+  },
+  {
+   "en": "Neptune",
+   "es": "Neptuno"
+  },
+  {
+   "en": "Jupiter Storm",
+   "es": "Tormenta de Júpiter"
+  },
+  {
+   "en": "Titan Haze",
+   "es": "Bruma de Titán"
+  },
+  {
+   "en": "Comet",
+   "es": "Cometa"
+  },
+  {
+   "en": "Milky Way",
+   "es": "Vía Láctea"
+  },
+  {
+   "en": "Earthrise",
+   "es": "Salida de la Tierra"
+  },
+  {
+   "en": "Lunar",
+   "es": "Lunar"
+  },
+  {
+   "en": "Ice Moon",
+   "es": "Luna helada"
+  },
+  {
+   "en": "Europa",
+   "es": "Europa"
+  },
+  {
+   "en": "Venus",
+   "es": "Venus"
+  },
+  {
+   "en": "Saturn Rings",
+   "es": "Anillos de Saturno"
+  },
+  {
+   "en": "Pluto",
+   "es": "Plutón"
+  },
+  {
+   "en": "Cosmic Latte",
+   "es": "Latte cósmico"
+  },
+  {
+   "en": "Nord",
+   "es": "Nord"
+  },
+  {
+   "en": "Dracula",
+   "es": "Dracula"
+  },
+  {
+   "en": "Solarized Dark",
+   "es": "Solarized Dark"
+  },
+  {
+   "en": "Gruvbox Dark",
+   "es": "Gruvbox Dark"
+  },
+  {
+   "en": "One Dark",
+   "es": "One Dark"
+  },
+  {
+   "en": "Tokyo Night",
+   "es": "Tokyo Night"
+  },
+  {
+   "en": "Catppuccin Mocha",
+   "es": "Catppuccin Mocha"
+  },
+  {
+   "en": "Catppuccin Macchiato",
+   "es": "Catppuccin Macchiato"
+  },
+  {
+   "en": "Catppuccin Frappé",
+   "es": "Catppuccin Frappé"
+  },
+  {
+   "en": "Rosé Pine",
+   "es": "Rosé Pine"
+  },
+  {
+   "en": "Rosé Pine Moon",
+   "es": "Rosé Pine Moon"
+  },
+  {
+   "en": "Everforest Dark",
+   "es": "Everforest Dark"
+  },
+  {
+   "en": "Kanagawa",
+   "es": "Kanagawa"
+  },
+  {
+   "en": "Ayu Dark",
+   "es": "Ayu Dark"
+  },
+  {
+   "en": "Ayu Mirage",
+   "es": "Ayu Mirage"
+  },
+  {
+   "en": "Palenight",
+   "es": "Palenight"
+  },
+  {
+   "en": "Night Owl",
+   "es": "Night Owl"
+  },
+  {
+   "en": "Cobalt2",
+   "es": "Cobalt2"
+  },
+  {
+   "en": "Synthwave '84",
+   "es": "Synthwave '84"
+  },
+  {
+   "en": "Tomorrow Night",
+   "es": "Tomorrow Night"
+  },
+  {
+   "en": "Monokai",
+   "es": "Monokai"
+  },
+  {
+   "en": "Zenburn",
+   "es": "Zenburn"
+  },
+  {
+   "en": "Nord Light",
+   "es": "Nord Light"
+  },
+  {
+   "en": "Solarized Light",
+   "es": "Solarized Light"
+  },
+  {
+   "en": "Gruvbox Light",
+   "es": "Gruvbox Light"
+  },
+  {
+   "en": "One Light",
+   "es": "One Light"
+  },
+  {
+   "en": "Catppuccin Latte",
+   "es": "Catppuccin Latte"
+  },
+  {
+   "en": "Rosé Pine Dawn",
+   "es": "Rosé Pine Dawn"
+  },
+  {
+   "en": "Everforest Light",
+   "es": "Everforest Light"
+  },
+  {
+   "en": "Tokyo Night Day",
+   "es": "Tokyo Night Day"
+  },
+  {
+   "en": "Kanagawa Lotus",
+   "es": "Kanagawa Lotus"
+  },
+  {
+   "en": "Ayu Light",
+   "es": "Ayu Light"
+  },
+  {
+   "en": "Tomorrow",
+   "es": "Tomorrow"
+  },
+  {
+   "en": "Paper",
+   "es": "Papel"
+  },
+  {
+   "en": "Sepia",
+   "es": "Sepia"
+  },
+  {
+   "en": "GIF",
+   "es": "GIF"
+  },
+  {
+   "en": "Animated WebP",
+   "es": "WebP animado"
+  },
+  {
+   "en": "480 px",
+   "es": "480 px"
+  },
+  {
+   "en": "720 px",
+   "es": "720 px"
+  },
+  {
+   "en": "1080 px",
+   "es": "1080 px"
+  },
+  {
+   "en": "Original Size",
+   "es": "Tamaño original"
+  }
+ ]
+}

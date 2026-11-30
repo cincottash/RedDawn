@@ -31,6 +31,7 @@ from dataclasses import dataclass, fields
 from PySide6.QtCore import QObject, Signal
 
 from download import head_size
+from language import T, short_date
 from pds import is_pds_rover
 from photo_library import cameras_in, photos_in
 
@@ -456,19 +457,22 @@ def fmt_utc(iso: str | None, with_date: bool = True) -> str:
         t = time.strptime(iso[:19], "%Y-%m-%dT%H:%M:%S")
     except ValueError:
         return iso
-    return (time.strftime("%d %b %Y, %H:%M:%S UTC", t) if with_date else time.strftime("%H:%M:%S", t)).lstrip("0")
+    if not with_date:
+        return time.strftime("%H:%M:%S", t).lstrip("0")
+    return f"{short_date(t.tm_mday, t.tm_mon, t.tm_year)}, {time.strftime('%H:%M:%S', t)} UTC"
 
 
 def fmt_place(x: float, y: float, z: float) -> str:
     """The rover's place in its site's frame (x north, y east, z down) in plain words."""
     parts = []
     if abs(x) >= 0.05:
-        parts.append(f"{abs(x):,.1f} m {'north' if x > 0 else 'south'}")
+        parts.append((T("{m} m north") if x > 0 else T("{m} m south")).format(m=f"{abs(x):,.1f}"))
     if abs(y) >= 0.05:
-        parts.append(f"{abs(y):,.1f} m {'east' if y > 0 else 'west'}")
-    text = " and ".join(parts) + " of the site's starting point" if parts else "At the site's starting point"
+        parts.append((T("{m} m east") if y > 0 else T("{m} m west")).format(m=f"{abs(y):,.1f}"))
+    text = (T("{place} of the site's starting point").format(place=T(" and ").join(parts)) if parts else
+            T("At the site's starting point"))
     if abs(z) >= 0.05:
-        text += f", {abs(z):,.1f} m {'lower' if z > 0 else 'higher'}"
+        text += ", " + (T("{m} m lower") if z > 0 else T("{m} m higher")).format(m=f"{abs(z):,.1f}")
     return text
 
 
@@ -479,18 +483,20 @@ def describe(info: PhotoInfo) -> list[tuple[str, str]]:
     if info.mars_time:
         rows.append(("Mars Local Time", info.mars_time))
     if info.site is not None:
-        rows.append(("Where", f"Site {info.site}" + (f", drive {info.drive_no}" if info.drive_no is not None else "")))
+        rows.append(("Where", T("Site {site}").format(site=info.site) +
+                     (", " + T("drive {n}").format(n=info.drive_no) if info.drive_no is not None else "")))
     if info.x is not None:
         rows.append(("Position", fmt_place(info.x, info.y, info.z)))
     if info.mast_az is not None and info.mast_el is not None:
-        rows.append(("Pointing", f"Azimuth {info.mast_az:.1f}°, elevation {info.mast_el:.1f}°"))
+        rows.append(("Pointing", T("Azimuth {az}°, elevation {el}°").format(az=f"{info.mast_az:.1f}",
+                                                                           el=f"{info.mast_el:.1f}")))
     if info.filter_name:
         rows.append(("Filter", info.filter_name))
     if info.credit:
         rows.append(("Credit", info.credit))
     link = info.page_url or info.image_url
     if link:
-        rows.append(("NASA", f'<a href="{link}">{"Photo page" if info.page_url else "Original image"}</a>'))
+        rows.append(("NASA", f'<a href="{link}">{T("Photo page") if info.page_url else T("Original image")}</a>'))
     return rows
 
 
@@ -501,22 +507,24 @@ def describe_sol(summary: dict) -> list[tuple[str, str]]:
     if first and last:
         same_day = first[:10] == last[:10]
         rows.append(("Sol's Photos Taken", fmt_utc(first) if first == last else
-                     f"{fmt_utc(first)} to {fmt_utc(last, with_date=not same_day)}" +
+                     T("{first} to {last}").format(first=fmt_utc(first),
+                                                   last=fmt_utc(last, with_date=not same_day)) +
                      (" UTC" if same_day else "")))
     if summary.get("first_mars"):
         a, b = summary["first_mars"], summary.get("last_mars") or summary["first_mars"]
-        rows.append(("Mars Local Time", a if a == b else f"{a} to {b}"))
+        rows.append(("Mars Local Time", a if a == b else T("{first} to {last}").format(first=a, last=b)))
     sites, drives = summary.get("sites"), summary.get("drives")
     if sites:
         if len(sites) == 1:
-            where = f"Site {sites[0]}"
+            where = T("Site {site}").format(site=sites[0])
             if drives:              # drive numbers restart at each site, so they're shown for one site only
-                where += f", drive {drives[0]}" if drives[0] == drives[-1] else f", drives {drives[0]} to {drives[-1]}"
+                where += ", " + (T("drive {n}").format(n=drives[0]) if drives[0] == drives[-1] else
+                                 T("drives {first} to {last}").format(first=drives[0], last=drives[-1]))
         else:
-            where = "Sites " + ", ".join(str(s) for s in sites[:-1]) + f" and {sites[-1]}"
+            where = T("Sites {list} and {last}").format(list=", ".join(str(s) for s in sites[:-1]), last=sites[-1])
         rows.append(("Where", where))
     if rows:
-        rows.append(("Details For", "The whole sol: this file couldn't be matched to one NASA photo"))
+        rows.append(("Details For", T("The whole sol: this file couldn't be matched to one NASA photo")))
     return rows
 
 

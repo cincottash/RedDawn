@@ -14,6 +14,8 @@ from PySide6.QtGui import QColor, QDesktopServices, QImage, QImageReader, QPaint
 from PySide6.QtWidgets import (QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton,
                                QVBoxLayout)
 
+from flipbook import speed_text
+from language import T
 from photo_library import PhotoFile
 
 FORMATS = {"gif": ("GIF", ".gif"), "webp": ("Animated WebP", ".webp")}
@@ -136,7 +138,7 @@ def write_animation(paths: list[str], out_path: str, fmt: str, canvas: tuple[int
 def fmt_bytes(n: int) -> str:
     for unit in ("bytes", "KB", "MB", "GB"):
         if n < 1024 or unit == "GB":
-            return f"{n:,.0f} {unit}" if unit == "bytes" else f"{n:,.1f} {unit}"
+            return T("{n} bytes").format(n=f"{n:,.0f}") if unit == "bytes" else f"{n:,.1f} {unit}"
         n /= 1024
     return f"{n:,.1f} GB"
 
@@ -155,7 +157,7 @@ class ExportDialog(QDialog):
                  settings, save_settings: Callable[[], None],
                  ask_path: Callable[[str, str, str], str | None]):
         super().__init__(parent)
-        self.setWindowTitle("Export Flipbook")
+        self.setWindowTitle(T("Export Flipbook"))
         self.frames, self.name, self.fps, self.loop, self.skip_odd = frames, name, fps, loop, skip_odd
         self.settings, self.save_settings, self.ask_path = settings, save_settings, ask_path
         self.sizes: dict[str, tuple[int, int]] | None = None
@@ -174,23 +176,22 @@ class ExportDialog(QDialog):
         form = QFormLayout()
         self.format_box = QComboBox()
         for key, (label, _ext) in FORMATS.items():
-            self.format_box.addItem(label, key)
+            self.format_box.addItem(T(label), key)
         i = self.format_box.findData(getattr(settings, "export_format", "gif"))
         self.format_box.setCurrentIndex(max(0, i))
-        self.format_box.setToolTip("GIF plays almost everywhere but has 256 colors per frame; animated WebP keeps "
-                                   "full color in a smaller file and plays in web browsers")
-        form.addRow("Format", self.format_box)
+        self.format_box.setToolTip(T("GIF plays almost everywhere but has 256 colors per frame; animated WebP keeps "
+                                   "full color in a smaller file and plays in web browsers"))
+        form.addRow(T("Format"), self.format_box)
         self.size_box = QComboBox()
         for px, label in SIZES:
-            self.size_box.addItem(label, px)
+            self.size_box.addItem(T(label), px)
         i = self.size_box.findData(int(getattr(settings, "export_size", 720) or 0))
         self.size_box.setCurrentIndex(i if i >= 0 else 1)
-        self.size_box.setToolTip("The longer side of the exported picture. Photos are never made larger")
-        form.addRow("Size", self.size_box)
-        speed = f"{fps:g} photo/s" if fps == 1 else f"{fps:g} photos/s"
-        form.addRow("Speed", QLabel(f"{speed}   ·   Loop {'on' if loop else 'off'}"))
-        self.frames_lbl = QLabel("Checking the frames' sizes…")
-        form.addRow("Frames", self.frames_lbl)
+        self.size_box.setToolTip(T("The longer side of the exported picture. Photos are never made larger"))
+        form.addRow(T("Size"), self.size_box)
+        form.addRow(T("Speed"), QLabel(f"{speed_text(fps)}   ·   " + (T("Loop on") if loop else T("Loop off"))))
+        self.frames_lbl = QLabel(T("Checking the frames' sizes…"))
+        form.addRow(T("Frames"), self.frames_lbl)
         lay.addLayout(form)
         self.note = QLabel("")
         self.note.setObjectName("muted")
@@ -204,17 +205,17 @@ class ExportDialog(QDialog):
         self.status.setWordWrap(True)
         lay.addWidget(self.status)
         row = QHBoxLayout()
-        self.folder_btn = QPushButton("Show in Folder")
+        self.folder_btn = QPushButton(T("Show in Folder"))
         self.folder_btn.setVisible(False)
         self.folder_btn.clicked.connect(self._show_in_folder)
         row.addWidget(self.folder_btn)
         row.addStretch()
-        self.export_btn = QPushButton("Export…")
+        self.export_btn = QPushButton(T("Export…"))
         self.export_btn.setObjectName("primary")
         self.export_btn.setEnabled(False)
         self.export_btn.clicked.connect(self._export)
         row.addWidget(self.export_btn)
-        self.close_btn = QPushButton("Close")
+        self.close_btn = QPushButton(T("Close"))
         self.close_btn.clicked.connect(self._close_or_cancel)
         row.addWidget(self.close_btn)
         lay.addLayout(row)
@@ -251,8 +252,9 @@ class ExportDialog(QDialog):
         keep, left_out = self.chosen()
         text = f"{len(keep):,}"
         if left_out:
-            why = "of another size or unreadable" if self.skip_odd else "unreadable"
-            text += f"   ({left_out:,} {why}, left out)"
+            why = (T("({n} of another size or unreadable, left out)") if self.skip_odd else
+                   T("({n} unreadable, left out)"))
+            text += "   " + why.format(n=f"{left_out:,}")
         self.frames_lbl.setText(text)
         self._update_note()
 
@@ -261,20 +263,20 @@ class ExportDialog(QDialog):
             return
         notes = []
         if self.fmt() == "gif":
-            notes.append("GIF: 256 colors per frame.")
+            notes.append(T("GIF: 256 colors per frame."))
             if self.fps > 50:
-                notes.append("Most viewers play GIF frames no faster than 50 a second.")
+                notes.append(T("Most viewers play GIF frames no faster than 50 a second."))
         problem = ""
         if self.sizes is not None:
             keep, _ = self.chosen()
             canvas = self.canvas()
             if not keep:
-                problem = "None of the frames can be read."
+                problem = T("None of the frames can be read.")
             else:
-                notes.insert(0, f"{canvas[0]:,} × {canvas[1]:,} pixels.")
+                notes.insert(0, T("{w} × {h} pixels.").format(w=f"{canvas[0]:,}", h=f"{canvas[1]:,}"))
                 if bytes_needed(len(keep), canvas, self.fmt()) > MEMORY_LIMIT:
-                    problem = (f"Too large to export at this size ({len(keep):,} frames): choose a smaller "
-                               "size, or fewer frames with Edit Frames.")
+                    problem = T("Too large to export at this size ({n} frames): choose a smaller size, or fewer "
+                                "frames with Edit Frames.").format(n=f"{len(keep):,}")
         self.note.setText(problem or " ".join(notes))
         self.export_btn.setEnabled(self.sizes is not None and not problem)
 
@@ -284,8 +286,8 @@ class ExportDialog(QDialog):
         fmt = self.fmt()
         label, ext = FORMATS[fmt]
         folder = getattr(self.settings, "export_folder", "") or os.path.expanduser("~")
-        safe = "".join("-" if c in '<>:"/\\|?*' else c for c in self.name).strip(" .") or "Flipbook"
-        path = self.ask_path("Export Flipbook", os.path.join(folder, safe + ext), f"{label} (*{ext})")
+        safe = "".join("-" if c in '<>:"/\\|?*' else c for c in self.name).strip(" .") or T("Flipbook")
+        path = self.ask_path(T("Export Flipbook"), os.path.join(folder, safe + ext), f"{T(label)} (*{ext})")
         if not path:
             return
         if not path.lower().endswith(ext):
@@ -301,11 +303,11 @@ class ExportDialog(QDialog):
         for w in (self.format_box, self.size_box, self.export_btn):
             w.setEnabled(False)
         self.folder_btn.setVisible(False)
-        self.close_btn.setText("Cancel")
+        self.close_btn.setText(T("Cancel"))
         self.bar.setVisible(True)
         self.bar.setRange(0, len(keep))
         self.bar.setValue(0)
-        self.status.setText("Reading the frames…")
+        self.status.setText(T("Reading the frames…"))
         threading.Thread(target=self._work, args=([p.path for p in keep], path, fmt, canvas),
                          daemon=True, name="export").start()
 
@@ -317,31 +319,31 @@ class ExportDialog(QDialog):
         except Cancelled:
             self.sig.done.emit(None, "")
         except Exception as e:  # noqa: BLE001 - shown in the window
-            self.sig.done.emit(None, f"Couldn't export: {e}")
+            self.sig.done.emit(None, T("Couldn't export: {error}").format(error=e))
 
     def _progress(self, done: int, total: int) -> None:
         if done > total:
             self.bar.setRange(0, 0)                    # writing the file: no steps to show
-            self.status.setText("Writing the file…")
+            self.status.setText(T("Writing the file…"))
         else:
             self.bar.setValue(done)
-            self.status.setText(f"Frame {done:,} of {total:,}")
+            self.status.setText(T("Frame {shown} of {total}").format(shown=f"{done:,}", total=f"{total:,}"))
 
     def _done(self, result, error: str) -> None:
         self.running = False
         for w in (self.format_box, self.size_box):
             w.setEnabled(True)
         self.bar.setVisible(False)
-        self.close_btn.setText("Close")
+        self.close_btn.setText(T("Close"))
         if result is not None:
             path, size = result
             self.saved_path = path
-            self.status.setText(f"Saved {os.path.basename(path)} ({fmt_bytes(size)}).")
+            self.status.setText(T("Saved {name} ({size}).").format(name=os.path.basename(path), size=fmt_bytes(size)))
             self.folder_btn.setVisible(True)
         elif error:
             self.status.setText(error)
         else:
-            self.status.setText("Cancelled. Nothing was saved.")
+            self.status.setText(T("Cancelled. Nothing was saved."))
         self._update_note()
 
     def _show_in_folder(self) -> None:
@@ -351,7 +353,7 @@ class ExportDialog(QDialog):
     def _close_or_cancel(self) -> None:
         if self.running:
             self.cancel.set()
-            self.status.setText("Cancelling…")
+            self.status.setText(T("Cancelling…"))
         else:
             self.reject()
 
@@ -359,7 +361,7 @@ class ExportDialog(QDialog):
         """Esc or the window's close button: cancel a running export first."""
         if self.running:
             self.cancel.set()
-            self.status.setText("Cancelling…")
+            self.status.setText(T("Cancelling…"))
             return
         self.cancel.set()
         super().reject()

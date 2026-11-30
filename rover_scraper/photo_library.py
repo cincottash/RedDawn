@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 
 from api import SUPPORTED_ROVERS
+from language import T
 from plan import photo_number
 
 # Full camera names, by the folder name the downloader uses.
@@ -36,7 +37,8 @@ CAMERA_NAMES = {
 
 
 def camera_name(code: str) -> str:
-    return CAMERA_NAMES.get(code, code)
+    """The camera's full name, in the language in use (an unknown folder name is shown as it is)."""
+    return T(CAMERA_NAMES[code]) if code in CAMERA_NAMES else code
 
 
 # ---- the Earth date of a sol ---------------------------------------------------------------------------------
