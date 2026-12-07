@@ -14,6 +14,7 @@ import requests
 
 from api import Cancelled, MarsVistaClient, Photo
 from download import fetch_bytes, file_extension, head_size, make_session, save_new_file
+from language import T
 from pds import is_pds_rover
 from plan import (Action, CameraPlan, cameras_short, disk_camera_counts, exact_match, is_photo_file,
                   last_sol_on_disk, plan_sol)
@@ -93,8 +94,9 @@ class Scraper:
             report.cancelled = True
             return report
         except Exception as e:  # noqa: BLE001 - this rover can't be checked; the others still run
-            report.problems.append(f"{rover}: list of sols could not be fetched: {e}")
-            self.log(f"ERROR {rover}: list of sols could not be fetched: {e}")
+            text = T("{rover}: list of sols could not be fetched: {error}").format(rover=rover, error=e)
+            report.problems.append(text)
+            self.log(f"ERROR {text}")
             return report
         allowed = self.cameras.get(rover)
         sols = sorted(s for s in manifest if sol_min <= s <= sol_max)
@@ -114,15 +116,16 @@ class Scraper:
             self.progress({"event": "sol", "rover": rover, "sol": sol, "index": index, "total": len(sols)})
             unavailable = self.unavailable.per_camera(rover, sol)
             if report.sols_checked % 100 == 0:
-                self.log(f"... {rover}: checked {report.sols_checked} sols, now at sol {sol}")
+                self.log("... " + T("{rover}: checked {n} sols, now at sol {sol}").format(
+                    rover=rover, n=report.sols_checked, sol=sol))
             try:
                 disk = disk_camera_counts(self.dest, rover, sol)
                 known_total = summary.total_photos is not None    # NASA PDS sols must be listed to count
                 if disk is None and self.dry_run and known_total:
                     # Whole sol is missing: the manifest already gives its size, no listing needed. With a
                     # camera filter this is an upper bound, since the manifest doesn't split photos by camera.
-                    self.log(f"PLAN {rover}/{sol}: new sol, {summary.total_photos} file(s) "
-                             f"in {len(manifest_cams)} camera(s)")
+                    self.log(f"PLAN {rover}/{sol}: " + T("new sol, {files} file(s) in {cameras} camera(s)").format(
+                        files=summary.total_photos, cameras=len(manifest_cams)))
                     report.actions["new"] += len(manifest_cams)
                     report.would_download += summary.total_photos
                     report.sols_with_work += 1
@@ -131,8 +134,8 @@ class Scraper:
                     if allowed is None and known_total and exact_match(disk, summary.total_photos, list(summary.cameras)):
                         report.sols_skipped_quick += 1
                         report.already_present += sum(disk.values())
-                        self.detail(f"     {rover}/{sol}: complete, {sum(disk.values())} photo(s) on disk match the "
-                                    f"list")
+                        self.detail(f"     {rover}/{sol}: " + T("complete, {n} photo(s) on disk match the list")
+                                    .format(n=sum(disk.values())))
                         continue
                     counts = self.client.camera_counts(rover, sol)
                     if allowed is not None:
@@ -141,18 +144,20 @@ class Scraper:
                         report.sols_skipped_counts += 1
                         on_disk = sum(n for c, n in disk.items() if allowed is None or c in allowed)
                         report.already_present += on_disk
-                        self.detail(f"     {rover}/{sol}: complete by camera, {on_disk} photo(s) on disk "
-                                    f"({', '.join(f'{c} {n}' for c, n in sorted(counts.items()))})")
+                        by_camera = ", ".join(f"{c} {n}" for c, n in sorted(counts.items()))
+                        self.detail(f"     {rover}/{sol}: " + T("complete by camera, {n} photo(s) on disk ({cameras})")
+                                    .format(n=on_disk, cameras=by_camera))
                         continue
-                self.detail(f"     {rover}/{sol}: listing photos"
-                            + ("" if disk is None else f" ({sum(disk.values())} on disk)"))
+                self.detail(f"     {rover}/{sol}: " + (T("listing photos") if disk is None else
+                                                       T("listing photos ({n} on disk)").format(n=sum(disk.values()))))
                 photos = self.client.photos_for_sol(rover, sol)
             except Cancelled:
                 report.cancelled = True
                 break
             except Exception as e:  # noqa: BLE001 - record and carry on with the next sol
-                report.problems.append(f"{rover} sol {sol}: listing failed: {e}")
-                self.log(f"ERROR {rover} sol {sol}: listing failed: {e}")
+                text = T("{rover} sol {sol}: listing failed: {error}").format(rover=rover, sol=sol, error=e)
+                report.problems.append(text)
+                self.log(f"ERROR {text}")
                 continue
             if allowed is not None:
                 photos = [p for p in photos if p.camera in allowed]
@@ -217,15 +222,17 @@ class Scraper:
             return False
         if self._from_other_source(plan):
             report.left_as_is += 1
-            self.log(f"KEEP {where}: {plan.existing} photo(s) from another source (such as NASA's old gallery); "
-                     f"the archive lists {len(plan.photos)}. Left as is, so nothing is duplicated.")
+            self.log(f"KEEP {where}: " + T("{n} photo(s) from another source (such as NASA's old gallery); the "
+                                           "archive lists {listed}. Left as is, so nothing is duplicated.").format(
+                n=plan.existing, listed=len(plan.photos)))
             return False
         self.progress({"event": "camera", "rover": plan.rover, "sol": plan.sol, "camera": plan.camera})
         n = len(plan.photos)
         if plan.action is Action.NEW:
-            self.log(f"{'PLAN' if self.dry_run else 'GET '} {where}: new folder, {n} file(s)")
+            self.log(f"{'PLAN' if self.dry_run else 'GET '} {where}: " + T("new folder, {n} file(s)").format(n=n))
         else:
-            self.log(f"{'PLAN' if self.dry_run else 'FILL'} {where}: {plan.existing} on disk, {n} listed")
+            self.log(f"{'PLAN' if self.dry_run else 'FILL'} {where}: " + T("{have} on disk, {n} listed").format(
+                have=plan.existing, n=n))
         if self.dry_run:
             report.would_download += n - plan.existing if plan.action is Action.FILL else n
             return True
@@ -233,16 +240,17 @@ class Scraper:
         todo = [p for p in plan.photos if p.id not in self.unavailable]
         report.known_unavailable += len(plan.photos) - len(todo)
         if len(todo) < len(plan.photos):
-            self.detail(f"     {where}: skipping {len(plan.photos) - len(todo)} photo(s) NASA refused on an earlier "
-                        f"run")
+            self.detail(f"     {where}: " + T("skipping {n} photo(s) NASA refused on an earlier run").format(
+                n=len(plan.photos) - len(todo)))
         have = Counter()
         if plan.action is Action.FILL:
             skipped = len(plan.photos) - len(todo)
-            self.log(f"     checking sizes of {len(todo)} photos..."
-                     + (f" ({skipped} skipped: NASA refused them before)" if skipped else ""))
+            self.log("     " + T("checking sizes of {n} photos...").format(n=len(todo))
+                     + (" " + T("({n} skipped: NASA refused them before)").format(n=skipped) if skipped else ""))
             checked = len(todo)
             todo = self._drop_by_size(plan.folder, todo, report)
-            self.log(f"     {checked - len(todo)} already on disk, downloading {len(todo)}")
+            self.log("     " + T("{have} already on disk, downloading {n}").format(have=checked - len(todo),
+                                                                                    n=len(todo)))
             if todo:
                 # Bytes already in the folder, as a multiset: identical images listed twice are kept twice.
                 have = Counter(self._existing_hashes(plan.folder))
@@ -265,7 +273,8 @@ class Scraper:
                 if have[h] > 0:
                     have[h] -= 1
                     report.already_present += 1
-                    self.detail(f"     {where}: {photo.url.rsplit('/', 1)[-1]} is already here (same bytes)")
+                    self.detail(f"     {where}: " + T("{file} is already here (same bytes)").format(
+                        file=photo.url.rsplit('/', 1)[-1]))
                     continue
                 name = f"{index}{file_extension(result)}"
                 path = os.path.join(plan.folder, name)
@@ -273,8 +282,8 @@ class Scraper:
                 # Which photo this file is, for the Photos page and its details
                 self.progress({"event": "saved", "path": path, "rover": plan.rover, "sol": plan.sol,
                                "camera": plan.camera, "number": index, "photo_id": photo.id, "url": photo.url})
-                self.detail(f"     {where}/{name}: saved {len(result) / 1024:,.0f} KB "
-                            f"({photo.url.rsplit('/', 1)[-1]})")
+                self.detail(f"     {where}/{name}: " + T("saved {kb} KB ({file})").format(
+                    kb=f"{len(result) / 1024:,.0f}", file=photo.url.rsplit('/', 1)[-1]))
                 index += 1
                 report.downloaded += 1
                 report.bytes_saved += len(result)
@@ -306,11 +315,12 @@ class Scraper:
         if status in PERMANENT_STATUSES:
             self.unavailable.add(photo, status)   # don't count it as missing on later runs
             report.newly_unavailable += 1
-            self.detail(f"     {where}: NASA refused {photo.url.rsplit('/', 1)[-1]} (HTTP {status}); "
-                        f"remembered and skipped from now on")
+            self.detail(f"     {where}: " + T("NASA refused {file} (HTTP {status}); remembered and skipped from now "
+                                              "on").format(file=photo.url.rsplit('/', 1)[-1], status=status))
         else:                                      # temporary: the next run tries again
-            report.problems.append(f"{where}: photo {photo.id} not downloaded: {error}")
-            self.log(f"ERROR {where}: photo {photo.id}: {error}")
+            report.problems.append(f"{where}: " + T("photo {id} not downloaded: {error}").format(id=photo.id,
+                                                                                                error=error))
+            self.log(f"ERROR {where}: " + T("photo {id}: {error}").format(id=photo.id, error=error))
 
     @staticmethod
     def _existing_hashes(folder: str) -> list[str]:

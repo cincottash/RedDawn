@@ -10,7 +10,7 @@ when and where each photo was taken. It keeps your favorite photos, and plays ph
 
 ![The Red Dawn window in its default dark theme, after a download: the Download and Photos tabs at the top; the photo folder, API key, rovers and options on the left; library status, progress with the latest photo, Mars Vista usage and the activity log on the right](.github/screenshot.png)
 
-It's free and open source (see [License](#license)).
+It's free and open source (see [License](#license)), in **English or Spanish (Español)**: see [Language](#language).
 
 - **Curiosity and Perseverance** (both still exploring Mars) come from the free
   [Mars Vista API](https://github.com/james-langridge/mars-vista-api), which lists every raw photo NASA has
@@ -38,9 +38,16 @@ data folder. You can delete the old `RoverImageScraper.exe`.
 
 ## First run
 
+<img align="right" width="300" src=".github/readme/language.png" alt="The first start's question, in English and Spanish: Choose a language, Elige un idioma, with English and Español">
+
+The app first asks which language to use: **English** or **Español** (Spanish). The question is in both, so it
+can be read either way. The answer is kept with the settings; see [Language](#language) to change it later.
+
+<br clear="right">
+
 <img align="right" width="380" src=".github/readme/setup.png" alt="The first-run window: App Data Folder, Don't Keep App Data, and an optional Photo Folder">
 
-The app asks where to keep its own small files (the *app data folder*: settings, scan results and request counts)
+Then it asks where to keep its own small files (the *app data folder*: settings, scan results and request counts)
 and, optionally, where to save photos. Each can be on any drive.
 
 Then get a free Mars Vista API key at [marsvista.dev](https://marsvista.dev) and paste it into *API Key*. The app
@@ -264,6 +271,20 @@ theme you had.
 
 <br clear="right">
 
+### Language
+
+![The Red Dawn window in Spanish: Descarga and Fotos tabs, Bloquear tarjetas, the Carpeta de fotos, Clave de API, Róveres and Opciones cards, Estado de la biblioteca, Progreso, Uso de la API de Mars Vista and Actividad, with the activity log in Spanish](.github/readme/screenshot-es.png)
+
+The app speaks **English** or **Spanish** (neutral Latin American Spanish). Choose it at the first start, or any
+time in *File > Settings > Language* (each language is listed under its own name: *English*, *Español*). The
+choice is saved at once; the app offers to restart, since the window shows the new language after a restart.
+
+Everything the window shows is translated: pages, cards, menus, messages, tooltips, the activity log, camera names
+and month names. Your folders, flipbook names and notes stay as you wrote them, and switching the language keeps
+the order of the cards and which ones are folded. Qt's own buttons and dialogs (Yes, No, Cancel, the file picker)
+follow the language too. Technical error details from NASA's or Mars Vista's servers stay as the server sent them.
+Numbers keep the same format in both languages (`1,203,410`). *Reset Settings to Defaults* keeps the language.
+
 ### Window opacity
 
 ![View > Window Opacity: an Opacity slider at 100 %](.github/readme/menu_opacity.png)
@@ -276,7 +297,7 @@ folder picker instead of the system's, because the system's can't be see-through
 <summary><b>Every menu item</b></summary>
 
 - **File:** Choose Photo Folder… (Ctrl+O), Open Photo Folder, Import Favorites… (see [Favorites](#favorites)),
-  **Settings** (Change App Data Folder…, Reset Settings to Defaults…), Quit (Ctrl+Q).
+  **Settings** (Language: English or Español; Change App Data Folder…; Reset Settings to Defaults…), Quit (Ctrl+Q).
 - **Download:** Start, Pause, Stop, Quick Scan, Full Check… and Preview (the same as the buttons), *Get Details
   for Downloaded Photos…* (see [Photos](#photos)), and *Retry Photos Unavailable at NASA (Next Run)*, which tries
   all photos NASA wouldn't send again on the next run.
@@ -286,7 +307,8 @@ folder picker instead of the system's, because the system's can't be see-through
 - **Help:** Mars Vista Website, Open App Data Folder, Report a Problem (the project's GitHub issues), About.
 
 *Reset Settings to Defaults* resets rovers, cameras, the sol range, parallel downloads, the download limit and
-the retry option. The photo folder, the API key, the app data folder, scan results and request counts are kept.
+the retry option. The photo folder, the API key, the language, the app data folder, scan results and request
+counts are kept.
 View options have their own reset: *Reset View Options* puts units, speed averaging, the theme, the activity log,
 folded cards, the order of the cards, Lock Cards, window opacity, the thumbnail size and the order of the sols list back to
 their defaults. Favorites
@@ -444,6 +466,9 @@ On macOS or Linux, use `.venv/bin/python rover_scraper/main.py ...`.
 | `--report <file>` | Save a JSON summary of the run |
 | `--retry-unavailable` | Try again the photos NASA wouldn't send on earlier runs |
 
+The command line writes in English. (The desktop app takes `--language en` or `--language es` to show one
+language for that run only, without changing the saved choice.)
+
 The command line uses the key saved by the desktop app. Without the app, set it as an environment variable
 instead, then open a new terminal: `setx MARSVISTA_API_KEY your_key_here` on Windows, or
 `export MARSVISTA_API_KEY=your_key_here` in your shell profile on macOS and Linux.
@@ -543,6 +568,8 @@ All program code is in `rover_scraper/`:
   `flipbook_export.py`: saving a flipbook as an animated GIF or WebP file.
 - `slow_moments.py`: notes the moments the window stops responding, and what it was doing.
 - `state.py`: the app data folder, and the photos NASA won't serve. `settings.py`: the app's saved settings.
+- `language.py`: the app's language: `T("…")` gives a text in the language in use, from `i18n/es.json` (each
+  entry: the English, its Spanish, and a note where the same English means two things).
 - `check.svg` and `check_dark.svg`: the tick drawn in checkboxes (white, or dark on light accent colors).
 
 Packaging: `packaging/build_exe.py` (Windows), `packaging/build_appimage.py` (Linux), `packaging/build_env.py`

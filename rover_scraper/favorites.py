@@ -15,6 +15,7 @@ import uuid
 from dataclasses import asdict, dataclass, field
 
 from api import SUPPORTED_ROVERS
+from language import T
 
 FAVORITES_FILE = "favorites.json"
 FAVORITES_VERSION = 1
@@ -41,7 +42,7 @@ class Favorite:
 
     def label(self) -> str:
         """For lists: "Opportunity · Sol 1,912" or "Spirit · Sol 6 · PANCAM" or "… · PANCAM 248"."""
-        text = f"{self.rover} · Sol {self.sol:,}"
+        text = f"{self.rover} · " + T("Sol {sol}").format(sol=f"{self.sol:,}")
         if self.camera:
             text += f" · {self.camera}" + (f" {self.number}" if self.number is not None else "")
         return text
@@ -98,9 +99,10 @@ class FavoritesStore:
             aside = f"{self.path}.unreadable-{time.strftime('%Y%m%d-%H%M%S')}"
             try:
                 os.replace(self.path, aside)
-                self.problem = f"Favorites couldn't be read ({e}). The file was kept as {aside}."
+                self.problem = T("Favorites couldn't be read ({error}). The file was kept as {file}.").format(
+                    error=e, file=aside)
             except OSError:
-                self.problem = f"Favorites couldn't be read ({e})."
+                self.problem = T("Favorites couldn't be read ({error}).").format(error=e)
                 self.path = None            # don't overwrite what couldn't be read or moved
             return
         self.favorites, self.flipbooks = favs, books
@@ -220,7 +222,7 @@ def parse_favorites_list(text: str) -> tuple[list[Favorite], list[str]]:
             continue
         m = re.match(r"^(\S*?(?:%s)/\S*)\s*(.*)$" % "|".join(SUPPORTED_ROVERS), line, re.IGNORECASE)
         if not m:
-            problems.append(f"{line}  (no rover name)")
+            problems.append(f"{line}  ({T('no rover name')})")
             continue
         path, note = m.group(1), m.group(2).strip()
         parts = [p for p in path.replace("\\", "/").split("/") if p]
@@ -228,27 +230,28 @@ def parse_favorites_list(text: str) -> tuple[list[Favorite], list[str]]:
         parts = parts[start:]
         rover = _ROVERS[parts[0].lower()]
         if len(parts) < 2 or not parts[1].isdigit():
-            problems.append(f"{line}  (no sol number after the rover)")
+            problems.append(f"{line}  ({T('no sol number after the rover')})")
             continue
         sol = int(parts[1])
         camera = number = None
         if len(parts) >= 3:
             if parts[2].isdigit():
-                problems.append(f"{line}  (a number where the camera should be)")
+                problems.append(f"{line}  ({T('a number where the camera should be')})")
                 continue
             camera = parts[2]
         if len(parts) >= 4:
             n = re.sub(r"\.\w+$", "", parts[3])          # "8.jpg" or "8"
             if not n.isdigit():
-                problems.append(f"{line}  (the photo number isn't a number)")
+                why = T("the photo number isn't a number")
+                problems.append(f"{line}  ({why})")
                 continue
             number = int(n)
         if len(parts) > 4:
-            problems.append(f"{line}  (more parts than rover/sol/camera/number)")
+            problems.append(f"{line}  ({T('more parts than rover/sol/camera/number')})")
             continue
         key = fav_key(rover, sol, camera, number)
         if key in seen:
-            problems.append(f"{line}  (listed twice)")
+            problems.append(f"{line}  ({T('listed twice')})")
             continue
         seen.add(key)
         favs.append(Favorite(*key, note=note))
