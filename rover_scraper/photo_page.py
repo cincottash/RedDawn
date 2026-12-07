@@ -32,7 +32,8 @@ from favorites import FavoritesStore, Flipbook, fav_key
 from flipbook import FlipbookBar, FlipbookPlayer, speed_text
 from language import T, short_date
 from photo_library import (PhotoFile, camera_name, cameras_in, earth_date, find_photos, photo_from_path, photos_in,
-                           rovers_in, sol_photo_count, sols_in)
+                           rovers_in, sols_in)
+from count_cache import Cams, CountCache, read_sol, total as count_total
 
 THUMB_MIN, THUMB_MAX = 64, 256
 LIST_CACHE_MAX = 60                # photo lists of sols and cameras kept in memory
@@ -281,18 +282,29 @@ class PhotoLister(QObject):
 
 
 class CountWorker(QObject):
-    """Counts the photos of each sol on a background thread; counted(folder, rover, {sol: n}) arrives in batches."""
+    """Counts the photos of each sol on a background thread; counted(folder, rover, {sol: n}) arrives in batches,
+    with only the counts that differ from `known` (the saved ones). A sol whose camera folders haven't changed
+    since they were saved keeps its saved count: checking takes a look at each camera folder's change time instead
+    of listing every photo. What's counted is saved in the CountCache; finished(folder, rover) follows a whole pass.
+    recount() counts sols a download added photos to, on a thread of its own: recounted(folder, {(rover, sol):
+    [(camera, photos), ...]})."""
 
     counted = Signal(str, str, object)       # object: a Python dict can't pass through a signal declared as dict
+    finished = Signal(str, str)
+    recounted = Signal(str, object)
 
-    def __init__(self, parent=None):
+    def __init__(self, cache: CountCache | None = None, parent=None):
         super().__init__(parent)
+        self.cache = cache if cache is not None else CountCache(None)
         self._generation = 0
         self.running = False
+        self.job: tuple[str, str] | None = None          # (folder, rover) being counted or checked
 
-    def start(self, folder: str, rover: str, sols: list[int]) -> None:
+    def start(self, folder: str, rover: str, sols: list[int], known: dict[int, Cams] | None = None) -> None:
         self._generation += 1
         gen = self._generation
+        known = known or {}
+        self.job = (folder, rover)
 
         def work():
             self.running = True
@@ -301,26 +313,58 @@ class CountWorker(QObject):
             finally:
                 if gen == self._generation:
                     self.running = False
+                    self.job = None
 
         def count(gen):
-            batch, last = {}, time.monotonic()
+            listed = set(sols)
+            self.cache.forget(folder, rover, [s for s in known if s not in listed])     # sol folders now gone
+            batch, save, last = {}, {}, time.monotonic()
             for sol in sols:
                 while screen_reads_pending() and gen == self._generation:
                     time.sleep(0.03)                # what's on screen reads the disk first
                 if gen != self._generation:
+                    self.cache.put(folder, rover, save)
                     return
-                batch[sol] = sol_photo_count(folder, rover, sol)
+                old = known.get(sol)
+                cams = read_sol(folder, rover, sol, old)
+                if cams is None:
+                    continue
+                if old is None or count_total(old) != count_total(cams):
+                    batch[sol] = count_total(cams)
+                if cams != old:
+                    save[sol] = cams
                 if time.monotonic() - last > 0.25:
+                    if batch:
+                        self.counted.emit(folder, rover, batch)
+                    self.cache.put(folder, rover, save)
+                    batch, save, last = {}, {}, time.monotonic()
+            self.cache.put(folder, rover, save)
+            if gen == self._generation:
+                if batch:
                     self.counted.emit(folder, rover, batch)
-                    batch, last = {}, time.monotonic()
-            if batch and gen == self._generation:
-                self.counted.emit(folder, rover, batch)
+                self.finished.emit(folder, rover)
 
         threading.Thread(target=work, daemon=True, name="photo-counter").start()
+
+    def recount(self, folder: str, sols: list[tuple[str, int]]) -> None:
+        """Count these (rover, sol) again from their folders, all of them listed afresh."""
+
+        def work():
+            out, save = {}, {}
+            for rover, sol in sols:
+                cams = read_sol(folder, rover, sol) or {}
+                save.setdefault(rover, {})[sol] = cams
+                out[(rover, sol)] = sorted((c, n) for c, (_t, n) in cams.items() if n)
+            for rover, by_sol in save.items():
+                self.cache.put(folder, rover, by_sol)
+            self.recounted.emit(folder, out)
+
+        threading.Thread(target=work, daemon=True, name="photo-recounter").start()
 
     def stop(self) -> None:
         self._generation += 1
         self.running = False
+        self.job = None
 
 
 # ---- the thumbnail grid ----------------------------------------------------------------------------------
@@ -650,10 +694,13 @@ class PhotosPage(QWidget):
     BROWSE_TABS = ("Sols", "Favorites", "Flipbooks")
 
     def __init__(self, settings, folder: Callable[[], str], save_settings: Callable[[], None], parent=None,
-                 favorites: FavoritesStore | None = None):
+                 favorites: FavoritesStore | None = None, count_cache: CountCache | None = None):
         super().__init__(parent)
         self.settings, self.folder, self.save_settings = settings, folder, save_settings
         self.favs = favorites if favorites is not None else FavoritesStore(None)
+        self.count_cache = count_cache if count_cache is not None else CountCache(None)
+        self.checked_counts: set[tuple[str, str]] = set()     # (folder, rover) whose saved counts were checked
+        self.recounting = False                               # a download's sols are being counted again
         # Questions the page asks (replaced in tests, so no dialog ever opens there)
         self.ask_text: Callable[[str, str, str], str | None] = self._ask_text
         self.confirm: Callable[[str, str], bool] = self._confirm
@@ -679,8 +726,10 @@ class PhotosPage(QWidget):
         self.big_loader = ImageLoader(threads=1, max_waiting=8)       # previews and full-size images
         self.big_loader.ready.connect(self._big_ready)
         self.loader.ready.connect(self._note_size)
-        self.counter = CountWorker(self)
+        self.counter = CountWorker(self.count_cache, self)
         self.counter.counted.connect(self._counted)
+        self.counter.finished.connect(lambda folder, rover: self.checked_counts.add((folder, rover)))
+        self.counter.recounted.connect(self._recounted)
         self.lister = PhotoLister(self)
         self.lister.listed.connect(self._listed)
         self.list_key = None                                          # (folder, rover, tree key) being listed
@@ -1256,9 +1305,30 @@ class PhotosPage(QWidget):
         return item
 
     def _count_missing(self, folder: str, rover: str, sols: list[int]) -> None:
-        todo = [s for s in sols if (folder, rover, s) not in self.counts]
-        if todo:
-            self.counter.start(folder, rover, todo)
+        """The first time in a run: the saved counts at once, then a background check of every sol (only changed
+        camera folders are counted again). Later: only sols with no count yet (a new sol folder)."""
+        if not folder or not rover:
+            self._update_browse_note()
+            return
+        if (folder, rover) not in self.checked_counts:
+            if self.counter.running and self.counter.job == (folder, rover):
+                self._update_browse_note()               # already being checked (the page was shown again)
+                return
+            known = self.count_cache.rover(folder, rover)
+            listed = set(sols)
+            for sol, cams in known.items():
+                key = (folder, rover, sol)
+                if sol in listed and key not in self.counts:
+                    self.counts[key] = count_total(cams)
+                    if rover == self._rover() and sol in self.sol_items:
+                        self.sol_items[sol].setText(1, f"{self.counts[key]:,}")
+            if known and self._sol_sort()[0] == 1:
+                self.apply_sol_sort()                    # in count order at once, from the saved counts
+            self.counter.start(folder, rover, sols, known)
+        else:
+            todo = [s for s in sols if (folder, rover, s) not in self.counts]
+            if todo:
+                self.counter.start(folder, rover, todo)
         self._update_browse_note()
 
     def _counted(self, folder: str, rover: str, batch: dict) -> None:
@@ -2691,30 +2761,41 @@ class PhotosPage(QWidget):
         self._update_browse_note()
 
     def _recount(self) -> None:
-        """Count the sols that downloads added photos to, and update their rows."""
-        dirty, self.dirty_sols = self.dirty_sols, set()
-        for key in dirty:
-            folder, rover, sol = key
-            if folder != self.loaded_folder:
-                continue
-            cams = cameras_in(folder, rover, sol)
-            self.counts[key] = sum(n for _, n in cams)
-            item = self.sol_items.get(sol) if rover == self._rover() else None
-            if item is None:
-                continue
-            item.setText(1, f"{self.counts[key]:,}")
-            existing = {item.child(i).data(0, Qt.ItemDataRole.UserRole)[2]: item.child(i)
-                        for i in range(item.childCount())}
-            if item.childCount() or item.isExpanded():
-                for cam, n in cams:
-                    if cam in existing:
-                        existing[cam].setText(1, f"{n:,}")
+        """Count the sols that downloads added photos to, on a background thread (on a hard disk, reading their
+        folders here kept the window waiting while a download ran); _recounted updates their rows."""
+        if self.recounting:                  # the last ones are still being counted: these follow
+            self.recount_timer.start()
+            return
+        dirty = [(rover, sol) for folder, rover, sol in self.dirty_sols if folder == self.loaded_folder]
+        self.dirty_sols = set()
+        if not dirty:
+            return
+        self.recounting = True
+        self.counter.recount(self.loaded_folder, dirty)
+
+    def _recounted(self, folder: str, results: dict) -> None:
+        self.recounting = False
+        if folder == self.loaded_folder:
+            for (rover, sol), cams in results.items():
+                key = (folder, rover, sol)
+                self.counts[key] = sum(n for _, n in cams)
+                item = self.sol_items.get(sol) if rover == self._rover() else None
+                if item is None:
+                    continue
+                item.setText(1, f"{self.counts[key]:,}")
+                existing = {item.child(i).data(0, Qt.ItemDataRole.UserRole)[2]: item.child(i)
+                            for i in range(item.childCount())}
+                if item.childCount() or item.isExpanded():
+                    if set(existing) == {cam for cam, _ in cams}:
+                        for cam, n in cams:
+                            existing[cam].setText(1, f"{n:,}")
                     else:                   # a camera folder the download just made
                         item.takeChildren()
-                        self._fill_cameras(item)
-                        break
-        self._update_browse_note()
-        self._sort_if_by_count()
+                        self._add_cameras(item, cams)
+            self._update_browse_note()
+            self._sort_if_by_count()
+        if self.dirty_sols and not self.recount_timer.isActive():
+            self.recount_timer.start()
 
     def show_photo(self, p: PhotoFile) -> None:
         """Show one photo in Newest Downloads (it's there if a download saved it), else in its camera folder."""

@@ -23,7 +23,7 @@ PERMANENT_STATUSES = {403, 404, 410}
 # moved or copied.
 
 APP_DATA_FILES = ("settings.json", "scans.json", "requests.json", "unavailable.json", "photo_details.db",
-                  "favorites.json")
+                  "favorites.json", "photo_counts.db")
 APP_DIR_NAME = "RedDawn"
 OLD_APP_DIR_NAME = "RoverImageScraper"
 _REG_VALUE = "DataFolder"
