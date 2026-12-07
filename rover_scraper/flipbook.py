@@ -11,9 +11,10 @@ import threading
 from typing import Callable
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
-from PySide6.QtGui import QImage, QImageReader, QPixmap
+from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget
 
+from image_read import image_size
 from language import T
 from photo_library import PhotoFile
 
@@ -183,7 +184,7 @@ class FlipbookPlayer(QObject):
         for k, path in enumerate(paths):
             if self._closed or gen != self._gen:
                 return
-            s = QImageReader(path).size()          # the same size read_image keeps in its text
+            s = image_size(path)                   # the same size read_image keeps in its text
             if s.isValid():
                 found[path] = f"{s.width()}x{s.height()}"
             if found and (len(found) >= 100 or k == len(paths) - 1):

@@ -16,9 +16,11 @@ import time
 import weakref
 from typing import Callable
 
+import image_read
+
 from PySide6.QtCore import (QAbstractListModel, QEvent, QItemSelectionModel, QModelIndex, QObject, QPointF, QRect,
                             QRectF, QSize, Qt, QTimer, QUrl, Signal)
-from PySide6.QtGui import (QColor, QDesktopServices, QImage, QImageReader, QIntValidator, QKeySequence, QPainter,
+from PySide6.QtGui import (QColor, QDesktopServices, QImage, QIntValidator, QKeySequence, QPainter,
                            QPalette, QPixmap, QShortcut)
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
                                QInputDialog, QLabel,
@@ -100,21 +102,10 @@ def show_in_folder(path: str) -> None:
 
 # ---- loading images in the background --------------------------------------------------------------------
 
-FULL_SIZE = "full-size"           # image text: the photo's own size, "<width>x<height>", before any shrinking
-
-
-def read_image(path: str, size: int | None) -> QImage:
-    """The image at path, shrunk while reading so its longer side is at most size (None: full size). Its own size
-    is kept in the image's FULL_SIZE text."""
-    reader = QImageReader(path)
-    reader.setAutoTransform(True)
-    s = reader.size()
-    if size and s.isValid() and (s.width() > size or s.height() > size):
-        reader.setScaledSize(s.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio))
-    img = reader.read()
-    if not img.isNull() and s.isValid():
-        img.setText(FULL_SIZE, f"{s.width()}x{s.height()}")
-    return img
+# read_image and FULL_SIZE live in image_read (files are read without holding Python's lock); kept here by name
+# for the modules and tests that import them from this one.
+read_image = image_read.read_image
+FULL_SIZE = image_read.FULL_SIZE
 
 
 # Readers for what's on screen (the photo list, thumbnails, previews). The background photo counter waits while
@@ -717,7 +708,7 @@ class PhotosPage(QWidget):
         self.details_action: Callable[[PhotoFile], tuple[str, str, Callable[[], None]] | None] | None = None
         self._action_fn: Callable[[], None] | None = None
         self.sort_timer = QTimer(self, singleShot=True, interval=1500)   # re-sort by count while counting
-        self.sort_timer.timeout.connect(self.apply_sol_sort)
+        self.sort_timer.timeout.connect(self._sort_when_still)
         self._build()
         self._fill_special_items()
         self.show_browse_tab("Sols", choose=False)
@@ -1091,6 +1082,14 @@ class PhotosPage(QWidget):
         """Counts changed: if the list is sorted by them, sort it again (soon, once for many changes)."""
         if self._sol_sort()[0] == 1 and not self.sort_timer.isActive():
             self.sort_timer.start()
+
+    def _sort_when_still(self) -> None:
+        """The re-sort by count, put off while the pointer is over the sols' list: the rows would move under it
+        while the user picks one (counts arrive every quarter second while the photos are counted)."""
+        if self.tree.underMouse() or self.tree.viewport().underMouse():
+            self.sort_timer.start()
+            return
+        self.apply_sol_sort()
 
     def _size_count_column(self) -> None:
         """Wide enough for the header and any count (up to 999,999), in the tree's current font."""
