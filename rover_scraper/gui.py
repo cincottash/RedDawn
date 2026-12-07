@@ -118,6 +118,23 @@ def fmt_rate(bytes_per_s: float, unit: str = "auto") -> str:
     return fmt_bytes(bytes_per_s, unit[:-2]) + "/s"
 
 
+def rover_disk_line(st, latest) -> str:
+    """The Rovers card's line for one rover (st: RoverStatus): how far the photos on disk go and what's newer.
+    It shows the last sol on disk, not the count of sol folders: not every sol has photos, so a count such as
+    "4,699 sols" next to "latest 5,093" looks like hundreds of missing sols when only a few are new."""
+    if st.sols_on_disk is None:
+        text = T("not scanned")
+    elif st.sols_on_disk == 0 or st.last_sol is None:
+        text = T("none on disk")
+    else:
+        text = T("up to sol {sol}").format(sol=f"{st.last_sol:,}")
+        if st.new_sols == 0:
+            return text + " · " + T("up to date")
+        if st.new_sols is not None:
+            return text + " · " + language.count_text(st.new_sols, "new sol")
+    return text + (" · " + T("latest {sol}").format(sol=f"{latest:,}") if latest is not None else "")
+
+
 def rover_range_line(rover: str, lo, hi, new_only: bool) -> str:
     """The activity log's line as a rover's download begins: "== Curiosity: sols 0..4730 (new sols only)"."""
     return f"== {rover}: " + T("sols {lo}..{hi}").format(lo=lo, hi=hi) + (" " + T("(new sols only)") if new_only
@@ -3690,10 +3707,12 @@ class MainWindow(QMainWindow):
                 self.lib_cells[(row, rover)].setText(text)
             if st.new_sols is not None:
                 has_new = True
-            disk = T("not scanned") if st.sols_on_disk is None else T("{sols} on disk").format(
-                sols=count(st.sols_on_disk, "sol"))
-            self.rover_status[rover].setText(disk + (" · " + T("latest {sol}").format(sol=f"{latest:,}")
-                                                     if latest is not None else ""))
+            self.rover_status[rover].setText(rover_disk_line(st, latest))
+            self.rover_status[rover].setToolTip(
+                "" if not st.sols_on_disk or st.last_sol is None else
+                T("{sols} on disk, from sol {first} to sol {last}.").format(
+                    sols=count(st.sols_on_disk, "sol"), first=f"{st.first_sol:,}", last=f"{st.last_sol:,}")
+                + " " + T("Not every sol has photos, so this can be fewer than the latest sol."))
         self.lib_note.setVisible(has_new)      # only once "To Download" shows numbers
         if not scanned:
             self.outdated_note.setVisible(False)

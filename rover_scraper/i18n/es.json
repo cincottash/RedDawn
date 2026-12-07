@@ -260,6 +260,10 @@
    "es": "N/D"
   },
   {
+   "en": "not scanned",
+   "es": "sin escanear"
+  },
+  {
    "en": "never",
    "es": "nunca"
   },
@@ -270,6 +274,10 @@
   {
    "en": "Mars Vista counts toward its limits (Curiosity, Perseverance). Spirit and Opportunity come from NASA's PDS archive, which needs no key and has no request limit; its requests are counted here only so you can see them. Photo files themselves come from NASA and aren't counted.",
    "es": "Mars Vista cuenta para sus límites (Curiosity, Perseverance). Spirit y Opportunity vienen del archivo PDS de la NASA, que no necesita clave ni tiene límite de solicitudes; sus solicitudes se cuentan aquí solo para que puedas verlas. Los archivos de las fotos vienen de la NASA y no se cuentan."
+  },
+  {
+   "en": "none on disk",
+   "es": "nada en el disco"
   },
   {
    "en": "App Data Folder",
@@ -948,16 +956,28 @@
    "es": "Ninguno (carpeta vacía)"
   },
   {
-   "en": "not scanned",
-   "es": "sin escanear"
-  },
-  {
    "en": "Stop and Quit?",
    "es": "¿Detener y salir?"
   },
   {
    "en": "A task is running. Stop it and quit? Finished photos are kept.",
    "es": "Hay una tarea en curso. ¿Detenerla y salir? Las fotos terminadas se conservan."
+  },
+  {
+   "en": "up to sol {sol}",
+   "es": "hasta el sol {sol}"
+  },
+  {
+   "en": "up to date",
+   "es": "al día"
+  },
+  {
+   "en": "{n} new sol",
+   "es": "{n} sol nuevo"
+  },
+  {
+   "en": "{n} new sols",
+   "es": "{n} soles nuevos"
   },
   {
    "en": "sols {lo}..{hi}",
@@ -1152,6 +1172,10 @@
    "es": "Elige una carpeta de fotos y haz clic en Escaneo rápido."
   },
   {
+   "en": "latest {sol}",
+   "es": "último {sol}"
+  },
+  {
    "en": "Library Status",
    "es": "Estado de la biblioteca"
   },
@@ -1296,10 +1320,6 @@
    "es": "No se encontró ninguno"
   },
   {
-   "en": "{sols} on disk",
-   "es": "{sols} en el disco"
-  },
-  {
    "en": "Last scanned: {when}",
    "es": "Último escaneo: {when}"
   },
@@ -1420,8 +1440,8 @@
    "es": "Obteniendo detalles · {rover} · sol {sol}"
   },
   {
-   "en": "latest {sol}",
-   "es": "último {sol}"
+   "en": "{sols} on disk, from sol {first} to sol {last}.",
+   "es": "{sols} en el disco, del sol {first} al sol {last}."
   },
   {
    "en": "{photos} matched",

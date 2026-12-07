@@ -10,11 +10,12 @@ from typing import Callable
 
 from PIL import Image
 from PySide6.QtCore import QObject, QSize, Qt, QUrl, Signal
-from PySide6.QtGui import QColor, QDesktopServices, QImage, QImageReader, QPainter
+from PySide6.QtGui import QColor, QDesktopServices, QImage, QPainter
 from PySide6.QtWidgets import (QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QProgressBar, QPushButton,
                                QVBoxLayout)
 
 from flipbook import speed_text
+from image_read import image_size, read_image
 from language import T
 from photo_library import PhotoFile
 
@@ -35,7 +36,7 @@ def frame_sizes(paths: list[str], cancel: threading.Event | None = None) -> dict
     for path in dict.fromkeys(paths):
         if cancel is not None and cancel.is_set():
             raise Cancelled
-        s = QImageReader(path).size()
+        s = image_size(path)
         if s.isValid():
             out[path] = (s.width(), s.height())
     return out
@@ -75,7 +76,6 @@ def frame_ms(fps: float, fmt: str) -> int:
 def _picture(path: str, canvas: tuple[int, int], gray_ok: bool) -> Image.Image:
     """One frame at the canvas size (another size is fitted inside, on black), as an image library picture:
     8-bit gray when the photo is gray and gray_ok, otherwise RGB."""
-    from photo_page import read_image                  # here: photo_page imports this module
     w, h = canvas
     img = read_image(path, max(w, h))
     if img.isNull():
