@@ -216,6 +216,11 @@ class DetailsStore:
         self.path = path
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
         self._lock = threading.RLock()
+        self._pending_lock = threading.Lock()          # record_download: rows waiting for the writer thread
+        self._pending: list[tuple] = []
+        self._pending_ready = threading.Event()
+        self._writer: threading.Thread | None = None
+        self._closed = False
         self.db = sqlite3.connect(path, check_same_thread=False, timeout=30)
         with self._lock:
             self.db.execute("PRAGMA journal_mode=WAL")
@@ -233,11 +238,16 @@ class DetailsStore:
 
     def close(self) -> None:
         with self._lock:
+            if self._closed:
+                return
             self.flush()
+            self._closed = True
             self.db.close()
+        self._pending_ready.set()              # the writer thread ends
 
     def flush(self) -> None:
         """Put everything in the main file (before it's copied to another folder)."""
+        self.write_pending()
         with self._lock:
             self.db.commit()
             self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -252,6 +262,7 @@ class DetailsStore:
 
     def files_in(self, folder: str, rover: str, sol: int, camera: str) -> dict[int, tuple[int, str, str]]:
         """number -> (photo_id, url, how) for the recorded files of one camera folder."""
+        self.write_pending()
         with self._lock:
             rows = self.db.execute("SELECT number, photo_id, url, how FROM files WHERE folder=? AND rover=? AND "
                                    "sol=? AND camera=?", (folder_key(folder), rover, sol, camera)).fetchall()
@@ -276,6 +287,7 @@ class DetailsStore:
                    ) -> tuple[PhotoInfo | None, tuple | None]:
         """The details of the photo a file is (None if not known yet), and the file's record (None if the file
         isn't matched to a photo)."""
+        self.write_pending()
         with self._lock:
             link = self.db.execute("SELECT photo_id, url, how FROM files WHERE folder=? AND rover=? AND sol=? AND "
                                    "camera=? AND number=?",
@@ -286,6 +298,7 @@ class DetailsStore:
 
     def sol_state(self, folder: str, rover: str, sol: int) -> dict | None:
         """The sol's summary if it has been looked up (possibly empty), else None."""
+        self.write_pending()
         with self._lock:
             row = self.db.execute("SELECT checked_at, summary FROM sols WHERE folder=? AND rover=? AND sol=?",
                                   (folder_key(folder), rover, sol)).fetchone()
@@ -309,10 +322,48 @@ class DetailsStore:
             self.db.commit()
 
     def sols_done(self, folder: str, rover: str) -> set[int]:
+        self.write_pending()
         with self._lock:
             rows = self.db.execute("SELECT sol FROM sols WHERE folder=? AND rover=?",
                                    (folder_key(folder), rover)).fetchall()
         return {r[0] for r in rows}
+
+    # A download saves a photo many times a second: which photo each file is, and that its sol is to be looked up
+    # again, are written on a thread of their own in batches. (Two writes for every photo on the window's thread
+    # kept it waiting while a download ran.) Everything that reads the store writes what's waiting first.
+
+    def record_download(self, folder: str, rover: str, sol: int, camera: str, number: int, photo_id: int,
+                        url: str | None) -> None:
+        with self._pending_lock:
+            if self._closed:
+                return
+            self._pending.append((folder_key(folder), rover, sol, camera, number, photo_id, url, "download"))
+            if self._writer is None:
+                self._writer = threading.Thread(target=self._write_loop, daemon=True, name="details-writer")
+                self._writer.start()
+        self._pending_ready.set()
+
+    def _write_loop(self) -> None:
+        while True:
+            self._pending_ready.wait()
+            if self._closed:
+                return
+            time.sleep(0.5)                    # gather what comes in the meantime into the same write
+            self._pending_ready.clear()
+            self.write_pending()
+
+    def write_pending(self) -> None:
+        with self._pending_lock:
+            rows, self._pending = self._pending, []
+        if not rows:
+            return
+        with self._lock:
+            if self._closed:
+                return
+            self.db.executemany("INSERT OR REPLACE INTO files VALUES (?,?,?,?,?,?,?,?)", rows)
+            self.db.executemany("DELETE FROM sols WHERE folder=? AND rover=? AND sol=?",
+                                sorted({r[:3] for r in rows}))
+            self.db.commit()
 
     def commit(self) -> None:
         with self._lock:
