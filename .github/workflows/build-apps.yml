@@ -20,8 +20,64 @@ permissions:
   pull-requests: read      # needed to read the merged pull request's title (for [minor] / [major])
 
 jobs:
+  version:
+    # Worked out before the builds, so the .exe carries the version it is released as (Task Manager and the
+    # file's Properties show it).
+    name: Work out the version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # all tags, to find the latest version
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # The commit whose pull request is looked up: the branch's last commit on a pull request, else this commit
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version="${GITHUB_REF_NAME#v}"                     # a tag pushed by hand: use it as is
+          else
+            # The newest release tag in this commit's history, and how many merges came after it. Each merge
+            # counts, also one whose release hasn't been published yet, so merges made in quick succession get
+            # v1.6.15 and v1.6.16, never the same number twice.
+            latest=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' "$GITHUB_SHA" 2>/dev/null || true)
+            if [[ -n "$latest" ]]; then
+              steps=$(git rev-list --count --first-parent "$latest..$GITHUB_SHA")
+            else
+              latest=v0.0.0
+              steps=1
+            fi
+            (( steps > 0 )) || steps=1
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            # Only titles: the merged commit's first line and the pull request's title. Not the description,
+            # which may mention the markers without meaning them. The two can differ: squash-merging a pull
+            # request with a single commit keeps that commit's first line, not the pull request's title, so ask
+            # GitHub for the title too.
+            message=$(git log -1 --format=%s "$GITHUB_SHA")
+            pr_title=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/pulls" --jq '.[0].title // ""' 2>/dev/null || true)
+            echo "Commit title: $message"
+            echo "Pull request title: ${pr_title:-(none found)}"
+            if grep -qi '\[major\]' <<< "$message $pr_title"; then
+              version="$((major + 1)).0.0"
+            elif grep -qi '\[minor\]' <<< "$message $pr_title"; then
+              version="${major}.$((minor + 1)).0"
+            else
+              version="${major}.${minor}.$((patch + steps))"
+            fi
+            if [[ "$GITHUB_EVENT_NAME" != "push" ]]; then
+              version="${version}-test.${GITHUB_RUN_NUMBER}"   # pull requests and manual runs
+            fi
+            echo "Latest release tag: $latest, merges since: $steps"
+          fi
+          echo "Version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   windows:
     name: Windows .exe
+    needs: version
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -43,12 +99,17 @@ jobs:
       - name: Build the .exe
         shell: pwsh
         run: |
-          python packaging/build_exe.py --out build-output
+          python packaging/build_exe.py --out build-output --version "${{ needs.version.outputs.version }}"
           $exe = Get-ChildItem build-output -Recurse -Filter RedDawn.exe | Select-Object -First 1
           if (-not $exe) { throw "RedDawn.exe was not built" }
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item $exe.FullName dist/RedDawn.exe
           "Built dist/RedDawn.exe ({0:N1} MB)" -f ($exe.Length / 1MB)
+          $info = (Get-Item dist/RedDawn.exe).VersionInfo
+          "Windows shows: $($info.FileDescription), version $($info.ProductVersion)"
+          if ($info.FileDescription -ne "Red Dawn" -or $info.ProductVersion -ne "${{ needs.version.outputs.version }}") {
+            throw "The .exe's version details are wrong"
+          }
 
       - name: Check the .exe starts
         shell: pwsh
@@ -131,47 +192,12 @@ jobs:
     name: Publish release
     # Every merge into main, and any v* tag pushed by hand. Pull requests and manual runs don't publish.
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-    needs: [windows, linux]
+    needs: [version, windows, linux]
     runs-on: ubuntu-latest
     concurrency:
-      group: publish-release      # one at a time, so two quick merges never pick the same version
+      group: publish-release      # one release at a time (the number is settled earlier, in the version job)
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0          # all tags, to find the latest version
-
-      - name: Work out the version
-        id: version
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            version="$GITHUB_REF_NAME"                       # a tag pushed by hand: use it as is
-          else
-            latest=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)
-            latest=${latest:-v0.0.0}
-            IFS=. read -r major minor patch <<< "${latest#v}"
-            # Only titles: the merged commit's first line and the pull request's title. Not the description,
-            # which may mention the markers without meaning them. The two can differ: squash-merging a pull
-            # request with a single commit keeps that commit's first line, not the pull request's title, so ask
-            # GitHub for the title too.
-            message=$(git log -1 --format=%s "$GITHUB_SHA")
-            pr_title=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].title // ""' 2>/dev/null || true)
-            echo "Commit title: $message"
-            echo "Pull request title: ${pr_title:-(none found)}"
-            if grep -qi '\[major\]' <<< "$message $pr_title"; then
-              version="v$((major + 1)).0.0"
-            elif grep -qi '\[minor\]' <<< "$message $pr_title"; then
-              version="v${major}.$((minor + 1)).0"
-            else
-              version="v${major}.${minor}.$((patch + 1))"
-            fi
-            echo "Latest release tag: $latest"
-          fi
-          echo "Publishing $version"
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -180,9 +206,17 @@ jobs:
       - name: Create the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: v${{ needs.version.outputs.version }}
         run: |
           ls -l dist
           # For a merge this also creates the tag on the merged commit (a tag made this way doesn't start
           # another run).
-          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA"             --title "Red Dawn $VERSION" --generate-notes             dist/RedDawn.exe dist/RedDawn-x86_64.AppImage
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Red Dawn $VERSION" --generate-notes --latest=false \
+            dist/RedDawn.exe dist/RedDawn-x86_64.AppImage
+          # "Latest" goes to the highest version, not to the release published last: two quick merges can
+          # finish in either order.
+          highest=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --exclude-drafts --exclude-pre-releases \
+            --json tagName --jq '.[].tagName' | sort -V | tail -n 1)
+          echo "Highest release: $highest"
+          gh release edit "$highest" --repo "$GITHUB_REPOSITORY" --latest
