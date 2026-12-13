@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBo
 
 from api import SUPPORTED_ROVERS, ApiError, Cancelled, MarsVistaClient, load_api_key, save_api_key
 from photo_library import camera_name, rovers_in, sols_in
+from count_cache import COUNTS_FILE, CountCache
 from favorites import FAVORITES_FILE, FavoritesStore, parse_favorites_list
 import language
 from language import T
@@ -1343,7 +1344,9 @@ class MainWindow(QMainWindow):
         body.setSpacing(16)
         self.pages.addWidget(download_page)
         self.download_page = download_page
-        self.photos_page = PhotosPage(self.settings, self._folder, self._save_settings, favorites=self.favorites)
+        self.count_cache = CountCache(os.path.join(STATE_DIR, COUNTS_FILE))
+        self.photos_page = PhotosPage(self.settings, self._folder, self._save_settings, favorites=self.favorites,
+                                      count_cache=self.count_cache)
         self.pages.addWidget(self.photos_page)
         self.pages.setCurrentWidget(download_page)          # a stacked widget shows its first page otherwise
         self.page_buttons["Download"].setChecked(True)
@@ -2363,9 +2366,9 @@ class MainWindow(QMainWindow):
         dest = self.run_params.get("folder") or self._folder()
         if e.get("photo_id") is not None and e.get("number") is not None:
             # Which photo the file is, so its details need no matching; the sol is looked up again for them.
-            self.details.record_file(dest, e["rover"], e["sol"], e["camera"], e["number"], e["photo_id"],
-                                     e.get("url"), "download")
-            self.details.forget_sol(dest, e["rover"], e["sol"])
+            # (Written in batches on a background thread.)
+            self.details.record_download(dest, e["rover"], e["sol"], e["camera"], e["number"], e["photo_id"],
+                                         e.get("url"))
         p = self.photos_page.photo_saved(e["path"])
         if p is not None:
             self.latest_photo = p
@@ -3744,6 +3747,7 @@ class MainWindow(QMainWindow):
         self._save_settings()
         self.tracker.save()
         self.photos_page.shutdown()
+        self.count_cache.close()
         self.lookups.close()
         self.details.close()
         event.accept()

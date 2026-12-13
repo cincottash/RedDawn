@@ -405,8 +405,10 @@ The app never overwrites, renames or deletes files in your photo folder. It only
 <summary><b>The app data folder</b></summary>
 
 The app keeps a few files of its own (settings, scan results, Mars Vista request counts, the list of photos
-unavailable at NASA, the photo details looked up for the Photos page in `photo_details.db`, and your favorites and
-flipbooks in `favorites.json`) in its *app data folder*, never in your photo folder. If the window ever stops
+unavailable at NASA, the photo details looked up for the Photos page in `photo_details.db`, the Photos page's
+photo counts in `photo_counts.db` (so they show at once at the next start, and only folders that changed are
+counted again), and your favorites and flipbooks in `favorites.json`) in its *app data folder*, never in your photo
+folder. If the window ever stops
 responding for half a second or more, `slow_moments.log` there notes when, for how long and what the app was doing
 (at most 256 KB), which helps find the cause; *Help > Open App Data Folder* opens it. The photo details grow
 with your library: roughly 200–250 MB once all of Curiosity's and Perseverance's photos have theirs. You choose
@@ -563,6 +565,8 @@ All program code is in `rover_scraper/`:
 - `scan.py`: Library status (quick scan and full check).
 - `ratelimit.py`: counts Mars Vista requests, and the optional download limit.
 - `photo_page.py`: the Photos page. `photo_library.py`: finds the photos in the folder.
+  `count_cache.py`: keeps the photo counts between starts. `image_read.py`: reads photos without making the window
+  wait for the disk.
   `photo_details.py`: looks up when and where photos were taken, and keeps the details.
   `favorites.py`: favorites and saved flipbooks. `flipbook.py`: the flipbook player and its controls.
   `flipbook_export.py`: saving a flipbook as an animated GIF or WebP file.
