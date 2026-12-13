@@ -511,7 +511,8 @@ Python and the libraries it needs, so it runs without Python and downloads nothi
 the desktop app only; the command line runs from the source code.
 
 - **Windows: `RedDawn.exe`** (about 45 MB). Each time it starts it unpacks itself into Windows'
-  temporary folder (about 90 MB); that copy is removed when it closes.
+  temporary folder (about 90 MB); that copy is removed when it closes. Task Manager and the file's *Properties*
+  show it as Red Dawn, with its version.
 - **Linux: `RedDawn-x86_64.AppImage`** (an [AppImage](https://appimage.org), about 70 MB). Runs on
   64-bit Intel/AMD Linux from about 2022 on: Ubuntu 22.04 or newer, Debian 12, Fedora 36 and similar. If it says
   FUSE is missing, install it (`sudo apt install libfuse2` on Ubuntu/Debian) or run it with
@@ -538,7 +539,9 @@ the one it's built on:
 python3 packaging/build_appimage.py --out ~/builds --appimagetool /path/to/appimagetool
 ```
 
-Each build goes into a new dated subfolder of `--out`. The release builds use Python 3.10.
+Each build goes into a new dated subfolder of `--out`. The release builds use Python 3.10. A `.exe` built by hand
+takes its version from git (for example `1.6.14-2-gabc1234`: two commits after v1.6.14); `--version 1.6.15` sets
+it instead.
 
 **Automatic builds and releases.** `.github/workflows/build-apps.yml` builds both apps on GitHub (the `.exe` on
 Windows, the AppImage on Ubuntu 22.04) and checks that each starts:
@@ -547,7 +550,9 @@ Windows, the AppImage on Ubuntu 22.04) and checks that each starts:
   be tried before merging. Nothing is published.
 - **Every merge into `main`:** the same, then a release is published with both apps, tagged with the next
   version (v1.3.0 → v1.3.1 → v1.3.2, and so on). For a bigger step, put `[minor]` (v1.4.0) or `[major]` (v2.0.0)
-  in the pull request's title (or its commit's title).
+  in the pull request's title (or its commit's title). The version is settled before the builds, so the `.exe`
+  carries it; merges made in quick succession each get their own number, and *Latest* always marks the highest
+  version.
 - **A version tag pushed by hand** (`git tag v2.0.0` then `git push origin v2.0.0`) publishes exactly that
   version.
 
