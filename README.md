@@ -64,10 +64,13 @@ not in a file. Keep it private: anyone with it can use your Mars Vista quota.
 4. Optionally click **Preview** for an estimate.
 5. Click **Start**. If Start is greyed out, the line beside it says what's missing.
 
-Each card can be folded with its *Hide* link, and **dragged** to another place in its column (Activity above
-Progress, for example): take it by its title or any empty part of it, and the other cards slide aside to make room.
-The order is kept; *View > Reset View Options* puts it back. Tick **Lock Cards** in the top bar to keep the cards
-where they are.
+Each card can be folded with its *Hide* link, and **dragged** to another place, in its column or the other one
+(Activity above Progress, or into the left column): take it by its title or any empty part of it. The card shows
+faint where it will land, and the other cards slide aside to make room. A column scrolls while a card is held near
+its top or bottom. The **padlock** in a card's title row locks that card in place: it can't be dragged, and the
+other cards move around it. Tick **Lock Cards** in the top bar to keep every card where it is. Drag the **edge
+between the columns** to make the left one wider or narrower (double-click it for the usual width). The order, the
+columns, the padlocks and the width are kept; *View > Reset View Options* puts them back.
 
 ### Rovers and cameras
 
@@ -152,6 +155,8 @@ The **Photos** tab (or *Ctrl+2*) browses the photo folder without a file manager
 - **Full size:** *View Full Size*, a click on the preview, or a double-click on a thumbnail. The mouse wheel zooms,
   dragging moves the photo, and a double-click switches between *Fit* and *Actual Size*. *Previous* and *Next*
   (or the arrow keys) step through the camera's photos; *Esc* goes back.
+- **Panel widths:** drag the edge beside *Browse* or *Details* to make it wider or narrower (the preview grows
+  with Details); double-click the edge for the usual width. The widths are kept.
 - **The bottom bar** on this page has **Play** for the flipbook (below) instead of the download's *Preview* and
   *Start*. While a download or look-up runs, its *Pause Download* and *Stop* buttons stay there too, next to what
   it's doing.
@@ -310,8 +315,8 @@ folder picker instead of the system's, because the system's can't be see-through
 the retry option. The photo folder, the API key, the language, the app data folder, scan results and request
 counts are kept.
 View options have their own reset: *Reset View Options* puts units, speed averaging, the theme, the activity log,
-folded cards, the order of the cards, Lock Cards, window opacity, the thumbnail size and the order of the sols list back to
-their defaults. Favorites
+folded cards, the order and columns of the cards, Lock Cards and the cards' padlocks, the widths of the panels,
+window opacity, the thumbnail size and the order of the sols list back to their defaults. Favorites
 and flipbooks are never reset.
 
 </details>
@@ -564,6 +569,7 @@ Windows, the AppImage on Ubuntu 22.04) and checks that each starts:
 All program code is in `rover_scraper/`:
 
 - `gui.py`: the desktop app. `main.py` and `cli.py`: the command line.
+  `cards.py`: cards that are dragged, locked and resized (and the panels' edges).
 - `api.py`: the Mars Vista client. `pds.py`: NASA's archive, for Spirit and Opportunity.
 - `scraper.py`: checks sols and downloads what's missing. `plan.py`: works out what a sol is missing.
 - `download.py`: downloads that never overwrite existing files.
