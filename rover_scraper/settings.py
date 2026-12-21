@@ -40,10 +40,15 @@ class Settings:
     window_opacity: int = 100            # percent (View > Window Opacity)
     photo_thumb_size: int = 128          # Photos page: thumbnail size in pixels
     photo_sol_sort: str = "sol:asc"      # Photos page: the sol list's order ("sol" or "photos", "asc" or "desc")
-    # Download page: the cards' order in each column, by title (empty: the built-in order; cards not listed,
-    # such as ones added in a later version, go where they're built)
+    # Download page: the cards in each column, top to bottom, by title (a card listed in the other column's list is
+    # shown there; empty: the built-in order; cards not listed, such as ones added in a later version, go where
+    # they're built)
     card_order: dict[str, list[str]] = field(default_factory=dict)
     cards_locked: bool = False           # Lock Cards (top bar): the cards can't be dragged
+    locked_cards: list[str] = field(default_factory=list)      # cards locked in place by their own padlock
+    left_width: int = 0                  # Download page: the left column's width in pixels (0: the usual width)
+    photo_browse_width: int = 0          # Photos page: the Browse panel's width (0: the usual width)
+    photo_details_width: int = 0         # Photos page: the Details panel's width (0: the usual width)
     # Export Flipbook: the last choices and folder
     export_format: str = "gif"           # gif | webp
     export_size: int = 720               # longest side in pixels; 0: the photos' own size
@@ -62,6 +67,12 @@ class Settings:
             s.window_opacity = min(100, max(OPACITY_MIN, int(s.window_opacity)))
         except (TypeError, ValueError):
             s.window_opacity = 100
+        for name in ("left_width", "photo_browse_width", "photo_details_width"):     # a hand-edited file: usual width
+            value = getattr(s, name)
+            setattr(s, name, value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0)
+        if not isinstance(s.locked_cards, list):
+            s.locked_cards = []
+        s.locked_cards = [n for n in s.locked_cards if isinstance(n, str)]
         return s
 
     def save(self, path: str) -> None:

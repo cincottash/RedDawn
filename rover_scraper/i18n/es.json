@@ -4,6 +4,26 @@
  "about": "Spanish (neutral Latin American, \"tú\") for Red Dawn. Each entry: the English shown in the app (\"en\"), its Spanish (\"es\"), and a \"note\" where the same English means different things. {name} slots are filled in by the app.",
  "strings": [
   {
+   "en": "Drag this card (by its title or any empty part) to another place, in this column or the other one.",
+   "es": "Arrastra esta tarjeta (por su título o cualquier parte vacía) a otro lugar, en esta columna o en la otra."
+  },
+  {
+   "en": "Drag to make the panel wider or narrower; double-click for its usual width",
+   "es": "Arrastra para ensanchar o estrechar el panel; doble clic para su ancho habitual"
+  },
+  {
+   "en": "Reset Panel Width",
+   "es": "Restablecer ancho del panel"
+  },
+  {
+   "en": "Locked in place: its padlock unlocks it.",
+   "es": "Bloqueada en su lugar: su candado la desbloquea."
+  },
+  {
+   "en": "Lock Cards is on: every card stays where it is.",
+   "es": "Bloquear tarjetas está activado: cada tarjeta se queda donde está."
+  },
+  {
    "en": "the photo number isn't a number",
    "es": "el número de foto no es un número"
   },
@@ -324,8 +344,8 @@
    "es": "Bloquear tarjetas"
   },
   {
-   "en": "Keep the cards where they are: dragging them does nothing while this is on",
-   "es": "Mantener las tarjetas donde están: arrastrarlas no hace nada mientras esto esté activado"
+   "en": "Every card stays where it is while this is on: none can be dragged. A card's padlock locks that card alone.",
+   "es": "Mientras esto esté activado, cada tarjeta se queda donde está: ninguna se puede arrastrar. El candado de una tarjeta bloquea solo esa tarjeta."
   },
   {
    "en": "● Mars Vista: not connected",
@@ -588,8 +608,8 @@
    "es": "¿Restablecer las opciones de vista?"
   },
   {
-   "en": "Put data and speed units, speed averaging, theme, the activity log, folded cards, the order of the cards, Lock Cards, window opacity, the thumbnail size and the order of the sols list back to their defaults?",
-   "es": "¿Volver a los valores predeterminados las unidades de datos y de velocidad, el promedio de velocidad, el tema, el registro de actividad, las tarjetas plegadas, el orden de las tarjetas, Bloquear tarjetas, la opacidad de la ventana, el tamaño de las miniaturas y el orden de la lista de soles?"
+   "en": "Put data and speed units, speed averaging, theme, the activity log, folded cards, the order and columns of the cards, Lock Cards and the cards' padlocks, the widths of the panels, window opacity, the thumbnail size and the order of the sols list back to their defaults?",
+   "es": "¿Volver a los valores predeterminados las unidades de datos y de velocidad, el promedio de velocidad, el tema, el registro de actividad, las tarjetas plegadas, el orden y las columnas de las tarjetas, Bloquear tarjetas y los candados de las tarjetas, el ancho de los paneles, la opacidad de la ventana, el tamaño de las miniaturas y el orden de la lista de soles?"
   },
   {
    "en": "View options reset to defaults.",
@@ -774,6 +794,14 @@
   {
    "en": "NASA Archive",
    "es": "Archivo de la NASA"
+  },
+  {
+   "en": "Lock Cards is on: every card stays where it is (the Lock Cards box at the top of the window).",
+   "es": "Bloquear tarjetas está activado: cada tarjeta se queda donde está (la casilla Bloquear tarjetas, arriba en la ventana)."
+  },
+  {
+   "en": "Card Locked",
+   "es": "Tarjeta bloqueada"
   },
   {
    "en": "Show ▴",
@@ -1008,12 +1036,24 @@
    "es": "No se pudo usar la carpeta"
   },
   {
-   "en": "Drag to move this card up or down (from its title or any empty part of it)",
-   "es": "Arrastra para mover esta tarjeta hacia arriba o hacia abajo (desde su título o cualquier parte vacía)"
-  },
-  {
    "en": "Photos come from NASA's Planetary Data System archive (no Mars Vista requests).",
    "es": "Las fotos vienen del archivo Planetary Data System de la NASA (sin solicitudes a Mars Vista)."
+  },
+  {
+   "en": "Locked in place: this card can't be dragged, and the other cards move around it. Click to unlock it.",
+   "es": "Bloqueada en su lugar: esta tarjeta no se puede arrastrar y las demás se mueven a su alrededor. Haz clic para desbloquearla."
+  },
+  {
+   "en": "Unlock Card",
+   "es": "Desbloquear tarjeta"
+  },
+  {
+   "en": "Lock this card in place: it can't be dragged, and the other cards move around it.",
+   "es": "Bloquear esta tarjeta en su lugar: no se podrá arrastrar y las demás se moverán a su alrededor."
+  },
+  {
+   "en": "Lock Card",
+   "es": "Bloquear tarjeta"
   },
   {
    "en": " and ",

@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QFrame
                                QStackedWidget, QStyle, QStyledItemDelegate, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
                                QWidget)
 
+from cards import PanelEdge
 from favorites import FavoritesStore, Flipbook, fav_key
 from flipbook import FlipbookBar, FlipbookPlayer, speed_text
 from language import T, short_date
@@ -39,6 +40,12 @@ THUMB_MIN, THUMB_MAX = 64, 256
 LIST_CACHE_MAX = 60                # photo lists of sols and cameras kept in memory
 STAR_COLOR = "#f5c542"             # the favorite star on thumbnails (on a dark disc, so it shows in every theme)
 NEWEST_MAX = 2000                  # photos kept in "Newest Downloads"
+BROWSE_WIDTH = 250                 # the Browse panel's usual width (wider when its tab names need it)
+DETAILS_WIDTH = 320                # the Details panel's usual width ...
+DETAILS_LEAST = 260                # ... and the least
+PREVIEW_SIZE = (290, 240)          # the Details preview at the usual width (it grows and shrinks with the panel)
+PANEL_MOST = 700                   # a side panel at most ...
+MIDDLE_LEAST = 360                 # ... and the photos between them keep at least this much
 
 
 from language import count_text  # noqa: E402  ("1 sol", "2 sols", in the language in use)
@@ -790,7 +797,7 @@ class PhotosPage(QWidget):
 
         # Browse: rover, Go To Sol, the sols and their cameras
         browse, bl = _card(T("Browse"))
-        browse.setFixedWidth(250)
+        browse.setFixedWidth(BROWSE_WIDTH)
         row = QHBoxLayout()
         row.addWidget(_label(T("Rover")))
         self.rover_box = QComboBox()
@@ -944,11 +951,11 @@ class PhotosPage(QWidget):
 
         # Details of the chosen photo
         details, dl = _card(T("Details"))
-        details.setFixedWidth(320)
+        details.setFixedWidth(DETAILS_WIDTH)
         self.preview = QLabel()
         self.preview.setObjectName("photoPreview")
         self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.preview.setFixedSize(290, 240)
+        self.preview.setFixedSize(*PREVIEW_SIZE)
         self.preview.setCursor(Qt.CursorShape.PointingHandCursor)
         self.preview.setToolTip(T("Click to view full size"))
         self.preview.mousePressEvent = lambda _e: self.open_full()
@@ -998,7 +1005,19 @@ class PhotosPage(QWidget):
         dl.addLayout(btns)
         dl.addStretch(1)
         body.addWidget(details)
+        self.details_card = details
         self._show_details(None)
+        # The edges of Browse and Details, dragged to make them wider or narrower, as the Download page's columns
+        # (the user, 2026-12-20); double-click for the usual width. Kept between starts.
+        self.browse_edge = PanelEdge(browse, body.spacing(), "right", "browseEdge")
+        self.browse_edge.moving = lambda px: self._set_browse_width(px, save=False)
+        self.browse_edge.done = lambda px: self._set_browse_width(px, save=True)
+        self.browse_edge.reset = lambda: self._set_browse_width(0, save=True)
+        self.details_edge = PanelEdge(details, body.spacing(), "left", "detailsEdge")
+        self.details_edge.moving = lambda px: self._set_details_width(px, save=False)
+        self.details_edge.done = lambda px: self._set_details_width(px, save=True)
+        self.details_edge.reset = lambda: self._set_details_width(DETAILS_WIDTH, save=True)
+        self._set_details_width(getattr(self.settings, "photo_details_width", 0) or DETAILS_WIDTH, save=False)
 
     def _thumb_size(self) -> int:
         return min(THUMB_MAX, max(THUMB_MIN, int(getattr(self.settings, "photo_thumb_size", 128) or 128)))
@@ -1157,10 +1176,6 @@ class PhotosPage(QWidget):
             self._fit_browse_width()
         super().changeEvent(event)
 
-    def showEvent(self, event) -> None:
-        self._fit_browse_width()
-        super().showEvent(event)
-
     def _fit_browse_width(self) -> None:
         """The Browse card is wide enough for its three tab names in any language and theme (Spanish
         "Animaciones" didn't fit in 250 px). Measured once the theme's padding applies."""
@@ -1172,9 +1187,59 @@ class PhotosPage(QWidget):
         widest = max(max(b.sizeHint().width(), b.minimumSizeHint().width()) for b in buttons)
         m = self.browse_card.layout().contentsMargins()
         need = widest * len(buttons) + self.browse_tabs.spacing() * (len(buttons) - 1) + m.left() + m.right() + 2
-        width = max(250, need)
-        if self.browse_card.width() != width or self.browse_card.minimumWidth() != width:
-            self.browse_card.setFixedWidth(width)
+        self.browse_least = need                          # narrower, the tab names wouldn't fit
+        self._set_browse_width(getattr(self.settings, "photo_browse_width", 0), save=False)
+
+    def browse_usual(self) -> int:
+        return max(BROWSE_WIDTH, getattr(self, "browse_least", BROWSE_WIDTH))
+
+    def _panel_most(self, other: QWidget) -> int:
+        """The most a side panel can take: the photos between them keep MIDDLE_LEAST."""
+        most = PANEL_MOST
+        if self.isVisible() and self.layout() is not None:
+            m = self.layout().contentsMargins()
+            most = min(most, self.width() - m.left() - m.right() - 2 * self.layout().spacing() - other.width()
+                       - MIDDLE_LEAST)
+        return most
+
+    def _set_browse_width(self, px: int, save: bool) -> None:
+        """The Browse panel's width (0: its usual width): kept (save) or only shown while its edge is dragged."""
+        if not hasattr(self, "browse_card"):
+            return
+        least = getattr(self, "browse_least", BROWSE_WIDTH)
+        usual = self.browse_usual()
+        w = max(least, min(px or usual, max(least, self._panel_most(self.details_card))))
+        if self.browse_card.width() != w or self.browse_card.minimumWidth() != w or self.browse_card.maximumWidth() != w:
+            self.browse_card.setFixedWidth(w)
+        if save:
+            keep = 0 if w == usual else w                 # the usual width isn't written down
+            if getattr(self.settings, "photo_browse_width", 0) != keep:
+                self.settings.photo_browse_width = keep
+                self.save_settings()
+
+    def _set_details_width(self, px: int, save: bool) -> None:
+        """The Details panel's width: kept (save) or only shown while its edge is dragged. The preview grows and
+        shrinks with it."""
+        w = max(DETAILS_LEAST, min(px, max(DETAILS_LEAST, self._panel_most(self.browse_card))))
+        card = self.details_card
+        if card.width() != w or card.minimumWidth() != w or card.maximumWidth() != w:
+            card.setFixedWidth(w)
+            inner = w - (DETAILS_WIDTH - PREVIEW_SIZE[0])
+            self.preview.setFixedSize(inner, round(inner * PREVIEW_SIZE[1] / PREVIEW_SIZE[0]))
+        if save:
+            keep = 0 if w == DETAILS_WIDTH else w
+            if getattr(self.settings, "photo_details_width", 0) != keep:
+                self.settings.photo_details_width = keep
+                self.save_settings()
+            if self.current is not None:                  # the preview again, at its new size
+                self._show_details(self.current)
+
+    def apply_panel_widths(self) -> None:
+        """The kept widths of Browse and Details (after View > Reset View Options)."""
+        self._set_browse_width(getattr(self.settings, "photo_browse_width", 0), save=False)
+        self._set_details_width(getattr(self.settings, "photo_details_width", 0) or DETAILS_WIDTH, save=False)
+        if self.current is not None:
+            self._show_details(self.current)
 
     def _make_sol_item(self, folder: str, rover: str, sol: int) -> QTreeWidgetItem:
         item = SortItem([T("Sol {sol}").format(sol=sol), ""], sort_key=sol)
@@ -2821,6 +2886,8 @@ class PhotosPage(QWidget):
     def showEvent(self, event) -> None:
         super().showEvent(event)
         self._size_count_column()
+        self._fit_browse_width()          # (a second showEvent, defined earlier in this class, was never called)
+        self._set_details_width(getattr(self.settings, "photo_details_width", 0) or DETAILS_WIDTH, save=False)
         QTimer.singleShot(0, self.refresh)
 
     def shutdown(self) -> None:
