@@ -28,8 +28,10 @@ no Python and installs nothing.
 
 - **Windows:** download **RedDawn.exe** and double-click it. If Windows shows *"Windows protected your PC"* (the
   program isn't code-signed), click *More info*, then *Run anyway*.
-- **Linux:** download **RedDawn-x86_64.AppImage**, then `chmod +x RedDawn-x86_64.AppImage` and run it (or tick
-  *Allow executing file as program* in its *Properties* and double-click it).
+- **Linux (experimental):** download **RedDawn-x86_64.AppImage**, then `chmod +x RedDawn-x86_64.AppImage` and run
+  it (or tick *Allow executing file as program* in its *Properties* and double-click it). It's checked automatically
+  before each release, but not yet tried much on real Linux desktops: please
+  [report](https://github.com/cincottash/RedDawn/issues) what doesn't work.
 - **macOS:** run it from the source code (see *Running from the source code* below).
 
 Coming from **Rover Image Scraper** (version 1.6.10 or earlier)? Red Dawn is the same app under a new name. It
@@ -310,7 +312,7 @@ folder picker instead of the system's, because the system's can't be see-through
   all photos NASA wouldn't send again on the next run.
 - **View:** Download Page (Ctrl+1), Photos Page (Ctrl+2), Theme, **Units** (Data: Auto, KB, MB, GB or TB;
   Speed: Auto, KB/s, MB/s or Mbit/s; Speed Averaged Over: 5, 10, 30 or 60 seconds), Show Activity Log, Detailed Activity Log (a line for every sol checked and
-  every photo saved or skipped), Window Opacity, Reset View Options.
+  every photo saved or skipped), Lock Cards (the same as the box in the top bar), Window Opacity, Reset View Options.
 - **Help:** Mars Vista Website, Open App Data Folder, Report a Problem (the project's GitHub issues), About.
 
 *Reset Settings to Defaults* resets rovers, cameras, the sol ranges, parallel downloads, the download limit and
@@ -520,7 +522,7 @@ the desktop app only; the command line runs from the source code.
 - **Windows: `RedDawn.exe`** (about 45 MB). Each time it starts it unpacks itself into Windows'
   temporary folder (about 90 MB); that copy is removed when it closes. Task Manager and the file's *Properties*
   show it as Red Dawn, with its version.
-- **Linux: `RedDawn-x86_64.AppImage`** (an [AppImage](https://appimage.org), about 70 MB). Runs on
+- **Linux (experimental): `RedDawn-x86_64.AppImage`** (an [AppImage](https://appimage.org), about 70 MB). Runs on
   64-bit Intel/AMD Linux from about 2022 on: Ubuntu 22.04 or newer, Debian 12, Fedora 36 and similar. If it says
   FUSE is missing, install it (`sudo apt install libfuse2` on Ubuntu/Debian) or run it with
   `--appimage-extract-and-run`. The API key is kept in your desktop's keyring (GNOME Keyring or KWallet); without
@@ -550,8 +552,15 @@ Each build goes into a new dated subfolder of `--out`. The release builds use Py
 takes its version from git (for example `1.6.14-2-gabc1234`: two commits after v1.6.14); `--version 1.6.15` sets
 it instead.
 
+**Checking a build.** Both options work on the finished apps, and neither opens a window or uses your settings:
+
+- `--self-check` tries the parts a build could lack without it showing at the start (the Spanish texts, picture
+  formats, flipbook export, HTTPS, key storage) and lists them. The Windows `.exe` prints nothing on the command
+  line: `RedDawn.exe --self-check result.txt` writes the list to a file.
+- `--screenshot window.png` draws the window into a picture.
+
 **Automatic builds and releases.** `.github/workflows/build-apps.yml` builds both apps on GitHub (the `.exe` on
-Windows, the AppImage on Ubuntu 22.04) and checks that each starts:
+Windows, the AppImage on Ubuntu 22.04) and checks that each has all its parts and starts:
 
 - **Pull requests:** builds are kept for 14 days as downloads on the run's page (*Actions* tab), so changes can
   be tried before merging. Nothing is published.
@@ -584,6 +593,7 @@ All program code is in `rover_scraper/`:
   `favorites.py`: favorites and saved flipbooks. `flipbook.py`: the flipbook player and its controls.
   `flipbook_export.py`: saving a flipbook as an animated GIF or WebP file.
 - `slow_moments.py`: notes the moments the window stops responding, and what it was doing.
+- `self_check.py`: checks that a packaged app has all its parts.
 - `state.py`: the app data folder, and the photos NASA won't serve. `settings.py`: the app's saved settings.
 - `language.py`: the app's language: `T("…")` gives a text in the language in use, from `i18n/es.json` (each
   entry: the English, its Spanish, and a note where the same English means two things).

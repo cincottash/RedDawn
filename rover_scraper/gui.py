@@ -25,8 +25,8 @@ from PySide6.QtGui import (QActionGroup, QColor, QDesktopServices, QFont, QIcon,
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QFrame, QGridLayout,
                                QComboBox, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
-                               QPlainTextEdit, QProgressBar, QPushButton, QScrollArea, QSizePolicy, QSlider,
-                               QStackedWidget, QToolButton, QVBoxLayout, QWidget, QWidgetAction)
+                               QPlainTextEdit, QProgressBar, QProxyStyle, QPushButton, QScrollArea, QSizePolicy,
+                               QSlider, QStackedWidget, QStyle, QToolButton, QVBoxLayout, QWidget, QWidgetAction)
 
 from api import SUPPORTED_ROVERS, ApiError, Cancelled, MarsVistaClient, load_api_key, save_api_key
 from cards import CardLock, CardMover, PanelEdge, card_title
@@ -200,14 +200,14 @@ DARK = dict(bg="#15171C", card="#1E2128", border="#2D313A", text="#E6E8EB", mute
 
 def _variant(base: dict, bg, card, border, text, muted, accent, accent_hover, input, track,
              accent_text="#FFFFFF", **rest) -> dict:
-    """A theme built on Light or Dark: its own surfaces and accent, the base's status colors."""
+    """A theme built on Light or Dark: its own surfaces and accent (its status colors are in STATUS)."""
     return {**base, **dict(bg=bg, card=card, border=border, text=text, muted=muted, accent=accent,
                            accent_hover=accent_hover, accent_text=accent_text, input=input, track=track,
                            log_bg=input), **rest}
 
 
 # Themes: (group, menu name, setting value, colors). View > Theme has "Match operating system", then a submenu per
-# group. Each is built on Light or Dark (status colors) with its own surfaces and accent:
+# group. Each is built on Light or Dark with its own surfaces and accent, and its status colors are in STATUS below:
 #   _variant(base, bg, card, border, text, muted, accent, accent_hover, input, track, accent_text=...)
 # Most of the Dark and Light themes use the published colors of popular open-source editor color schemes (Nord, Dracula,
 # Solarized, Gruvbox, Catppuccin and others; see the README); the "Space" themes are this app's own.
@@ -375,6 +375,86 @@ THEMES = [
     ("Light Themes","Sepia", "sepia", _variant(L, "#F2E0C7", "#FBECD7", "#E0C9A7", "#4A3B28", "#7A6A52",
                                                  "#8A5A2B", "#6E4721", "#FFF5E3", "#EAD5B6")),
 ]
+
+# Each theme's own status colors: (green for OK, yellow or orange for warnings, red for errors). They are the published
+# scheme's, or chosen for this app's own themes and where the scheme's would be hard to tell from its other colors (a
+# yellow accent gets an orange warning, and the other way around). Light, Dark and High Contrast have theirs above.
+# status_colors makes the text, the box and the edge from them.
+STATUS = dict(
+    # Space
+    mars_day=("#3F9142", "#EFA500", "#C81E3A"), red_planet=("#8CCB7A", "#F2B84B", "#FF6B81"),
+    martian_dusk=("#8FCB8A", "#F2B56B", "#FF7F7F"), deep_space=("#5EE0A0", "#FFD479", "#FF7B8A"),
+    nebula=("#6EE7A8", "#FFC46B", "#FF7A9A"), aurora=("#6EE787", "#F2D36B", "#FF8A8A"),
+    starlight=("#7EE2A8", "#FDE08A", "#FF8080"), solar_flare=("#A3D65C", "#FF7F50", "#FF6685"),
+    eclipse=("#9BD66B", "#FFD94A", "#FF6B6B"), supernova=("#6FE3A1", "#FFB454", "#FF6B6B"),
+    neptune=("#4FE0B0", "#FFD36E", "#FF8090"), jupiter_storm=("#A8CF7A", "#F7D774", "#FF7070"),
+    titan_haze=("#A9D15C", "#FF8552", "#FF6F91"), comet=("#5BE3A0", "#FFCF70", "#FF8585"),
+    milky_way=("#7FE0A8", "#F7C873", "#FF85A0"), earthrise=("#6FD08C", "#E9C46A", "#FF8577"),
+    lunar=("#2E9E5B", "#E8A200", "#D03050"), ice_moon=("#1E9E62", "#F0A020", "#D83A4A"),
+    europa=("#2FA35A", "#E8A800", "#D9404A"), venus=("#6B9E1F", "#F0B800", "#D0361F"),
+    saturn_rings=("#5E9E3A", "#E8B000", "#C93A2B"), pluto=("#3E9A5C", "#E89A00", "#D02040"),
+    cosmic_latte=("#5A9A3A", "#F0B400", "#CC3528"),
+    # dark schemes
+    nord=("#A3BE8C", "#EBCB8B", "#BF616A"), dracula=("#50FA7B", "#FFB86C", "#FF5555"),
+    solarized_dark=("#859900", "#B58900", "#DC322F"), gruvbox_dark=("#B8BB26", "#FE8019", "#FB4934"),
+    one_dark=("#98C379", "#E5C07B", "#E06C75"), tokyo_night=("#9ECE6A", "#E0AF68", "#F7768E"),
+    catppuccin_mocha=("#A6E3A1", "#F9E2AF", "#F38BA8"), catppuccin_macchiato=("#A6DA95", "#EED49F", "#ED8796"),
+    catppuccin_frappe=("#A6D189", "#E5C890", "#E78284"), rose_pine=("#8FCFA8", "#F6C177", "#EB6F92"),
+    rose_pine_moon=("#8FCFA8", "#F6C177", "#EB6F92"), everforest_dark=("#A7C080", "#E3B341", "#E67E80"),
+    kanagawa=("#98BB6C", "#FF9E3B", "#FF5D62"), ayu_dark=("#AAD94C", "#FF8F40", "#F2607D"),
+    ayu_mirage=("#A5D867", "#FFA05C", "#FF6F80"), palenight=("#C3E88D", "#FFCB6B", "#FF5572"),
+    night_owl=("#ADDB67", "#FFCB8B", "#EF5350"), cobalt2=("#3AD900", "#FF9D00", "#FF628C"),
+    synthwave84=("#72F1B8", "#FEDE5D", "#FE4450"), tomorrow_night=("#B5BD68", "#F0C674", "#CC6666"),
+    monokai=("#A6E22E", "#FD971F", "#F92672"), zenburn=("#7FD07F", "#E8C45A", "#E08080"),
+    # light schemes
+    nord_light=("#5F9A52", "#E0A84A", "#BF616A"), solarized_light=("#859900", "#B58900", "#DC322F"),
+    gruvbox_light=("#427B58", "#D79921", "#C0143C"), one_light=("#50A14F", "#C18401", "#E45649"),
+    catppuccin_latte=("#40A02B", "#DF8E1D", "#D20F39"), rose_pine_dawn=("#4E9A6B", "#EA9D34", "#B4637A"),
+    everforest_light=("#8DA101", "#DFA000", "#F85552"), tokyo_night_day=("#587539", "#D9962B", "#F52A65"),
+    kanagawa_lotus=("#4F8F2E", "#E98A00", "#C84053"), ayu_light=("#86B300", "#F2AE49", "#E65050"),
+    tomorrow=("#718C00", "#EAB700", "#C82829"), paper=("#4F8A4F", "#E0A030", "#C0392B"),
+    sepia=("#6B8E23", "#E0A800", "#B5382A"),
+)
+
+
+def _mix(a: str, b: str, part: float) -> str:
+    """Color a with this part (0 to 1) of color b in it."""
+    x, y = QColor(a), QColor(b)
+    return "#%02X%02X%02X" % tuple(round(m + (n - m) * part) for m, n in
+                                   zip((x.red(), x.green(), x.blue()), (y.red(), y.green(), y.blue())))
+
+
+def contrast(a: str, b: str) -> float:
+    """How well one color reads on the other (WCAG: 1 to 21, and 4.5 or more for text)."""
+    def light(color: str) -> float:
+        c = QColor(color)
+        r, g, b = (v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+                   for v in (c.redF(), c.greenF(), c.blueF()))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    high, low = sorted((light(a), light(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def status_colors(t: dict, colors: tuple[str, str, str]) -> dict:
+    """Theme t's status colors (text, background, and the edge of a warning), made from its green, yellow and red. A
+    background is the card with a little of the color in it; the text is moved toward white (dark themes) or black
+    until it reads well."""
+    dark = contrast(t["card"], "#FFFFFF") > contrast(t["card"], "#000000")
+    away = "#FFFFFF" if dark else "#000000"
+    made = {}
+    for name, color in zip(("ok", "warn", "err"), colors):
+        back = _mix(t["card"], color, 0.24 if name == "warn" and not dark else 0.16)
+        text = color
+        for step in range(1, 21):
+            if min(contrast(text, on) for on in (t["bg"], t["card"], back)) >= 4.5:
+                break
+            text = _mix(color, away, step / 20)
+        made.update({name: text, name + "_bg": back})
+    return dict(made, warn_border=_mix(t["card"], colors[1], 0.8 if dark else 1))
+
+
+THEMES = [(group, name, key, {**t, **status_colors(t, STATUS[key])} if key in STATUS else t)
+          for group, name, key, t in THEMES]
 THEME_COLORS = {key: colors for _, _, key, colors in THEMES}
 THEME_GROUPS = ("Space", "Dark Themes", "Light Themes")
 
@@ -394,6 +474,19 @@ def app_icon_path() -> str | None:
         if os.path.isfile(path):
             return path
     return None
+
+
+class NoUnderlineStyle(QProxyStyle):
+    """Fusion without the line under a menu's shortcut letter ("&File"). Alt+F and the others still work."""
+
+    def styleHint(self, hint, option=None, widget=None, returnData=None):
+        if hint == QStyle.StyleHint.SH_UnderlineShortcut:
+            return 0
+        return super().styleHint(hint, option, widget, returnData)
+
+
+def install_style(app: QApplication) -> None:
+    app.setStyle(NoUnderlineStyle("Fusion"))
 
 
 def _is_light(color: str) -> bool:
@@ -1019,7 +1112,7 @@ class MainWindow(QMainWindow):
             self.page_buttons[name] = b
             hl.addWidget(b)
         hl.addStretch()
-        # Lock Cards: in plain sight (not in a menu), for the Download page's cards (the user, 2026-11-28)
+        # Lock Cards: in plain sight, for the Download page's cards; View > Lock Cards is the same switch
         self.lock_cards_box = QCheckBox(T("Lock Cards"))
         self.lock_cards_box.setToolTip(T("Every card stays where it is while this is on: none can be dragged. A "
                                          "card's padlock locks that card alone."))
@@ -1156,7 +1249,7 @@ class MainWindow(QMainWindow):
         frame, lay = card("Photo Folder")
         row = QHBoxLayout()
         self.folder_edit = QLineEdit()
-        self.folder_edit.setPlaceholderText(T("Choose where photos are saved"))
+        self.folder_edit.setPlaceholderText(T("Choose Where Photos Are Saved"))
         self.folder_edit.textChanged.connect(self._folder_changed)
         row.addWidget(self.folder_edit, 1)
         browse = QPushButton(T("Browse…"))
@@ -1182,7 +1275,7 @@ class MainWindow(QMainWindow):
         row = QHBoxLayout()
         self.key_edit = QLineEdit()
         self.key_edit.setEchoMode(QLineEdit.EchoMode.Password)
-        self.key_edit.setPlaceholderText(T("Paste your Mars Vista API key"))
+        self.key_edit.setPlaceholderText(T("Paste a Mars Vista API Key"))
         self.key_edit.textChanged.connect(self._validate)
         self.key_edit.editingFinished.connect(self._key_edited)
         row.addWidget(self.key_edit, 1)
@@ -1564,22 +1657,25 @@ class MainWindow(QMainWindow):
         self.card_mover.apply_orders({k: list(v) for k, v in self.settings.card_order.items()})
         for name in self.card_locks:
             self.card_mover.set_card_locked(name, self._card_locked(name))
-        locked = bool(self.settings.cards_locked)
-        self.lock_cards_box.blockSignals(True)
-        self.lock_cards_box.setChecked(locked)
-        self.lock_cards_box.blockSignals(False)
-        self.card_mover.set_locked(locked)
-        for name in self.card_locks:
-            self._update_lock(name)
+        self._show_cards_locked()
         self._update_stretch()
         self._set_left_width(self.settings.left_width or LEFT_WIDTH, save=False)
 
     def _lock_cards(self, locked: bool) -> None:
         self.settings.cards_locked = locked
+        self._show_cards_locked()
+        self._save_settings()
+
+    def _show_cards_locked(self) -> None:
+        """Lock Cards as it's set: its box in the top bar, View > Lock Cards, the cards and their padlocks."""
+        locked = bool(self.settings.cards_locked)
+        for control in (self.lock_cards_box, self.act_lock_cards):
+            control.blockSignals(True)
+            control.setChecked(locked)
+            control.blockSignals(False)
         self.card_mover.set_locked(locked)
         for name in self.card_locks:
             self._update_lock(name)
-        self._save_settings()
 
     def _card_locked(self, name: str) -> bool:
         """The card's own padlock (not Lock Cards)."""
@@ -2101,6 +2197,11 @@ class MainWindow(QMainWindow):
         self.act_verbose.setChecked(self.settings.verbose_log)
         self.act_verbose.setToolTip(T("Also log every sol checked and every photo saved or skipped."))
         self.act_verbose.toggled.connect(self._set_verbose)
+        self.act_lock_cards = view_m.addAction(T("Lock Cards"))          # the same as the box in the top bar
+        self.act_lock_cards.setCheckable(True)
+        self.act_lock_cards.setChecked(self.settings.cards_locked)
+        self.act_lock_cards.setToolTip(self.lock_cards_box.toolTip())
+        self.act_lock_cards.toggled.connect(self._lock_cards)
         self._build_opacity_menu(view_m.addMenu(T("Window Opacity")))
         view_m.addSeparator()
         view_m.addAction(T("Reset View Options")).triggered.connect(self._reset_view)
@@ -3621,10 +3722,43 @@ def startup_language(app, lang_arg: str, saved: Settings) -> str:
     return code
 
 
+def file_argument(argv: list[str], option: str) -> str | None:
+    """The file named after an option: --screenshot FILE ("" if the option is there without one, None if it isn't)."""
+    if option not in argv:
+        return None
+    after = argv[argv.index(option) + 1:][:1]
+    return after[0] if after and not after[0].startswith("--") else ""
+
+
+def screenshot(app: QApplication, path: str, code: str) -> int:
+    """--screenshot FILE: draw the window as a new user sees it into FILE and end, to look at a finished build.
+    Nothing of this computer is read or changed: no settings, no saved key, no network, and no dialog opens."""
+    global load_api_key, save_api_key
+    load_api_key, save_api_key = (lambda: ""), (lambda key: None)
+    with tempfile.TemporaryDirectory(prefix="reddawn-shot-", ignore_cleanup_errors=True) as tmp:
+        use_state_dir(tmp)
+        language.install(code or "en")
+        win = MainWindow(app)
+        win._apply_theme()
+        win.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+        win.show()
+        for _ in range(10):
+            app.processEvents()
+        saved = win.grab().save(path)
+        win.close()
+    if not saved and sys.stderr is not None:
+        print(f"couldn't save {path}", file=sys.stderr)
+    return 0 if saved else 1
+
+
 def main() -> int:
+    checked = file_argument(sys.argv, "--self-check")
+    if checked is not None:
+        import self_check
+        return self_check.run(checked or None, [app_icon_path(), _check_icon(), _check_icon(dark=True)])
     app = QApplication(sys.argv)
     app.setApplicationName("Red Dawn")
-    app.setStyle("Fusion")
+    install_style(app)
     app.setFont(QFont("Segoe UI", 10))
     icon = app_icon_path()
     if icon:
@@ -3633,6 +3767,9 @@ def main() -> int:
     # The language: --language en|es for this run only; otherwise the saved one, asked at the first start (in every
     # language at once, before anything else, so the setup window that follows is in the chosen language).
     lang_arg = language_argument(sys.argv)
+    shot = file_argument(sys.argv, "--screenshot")
+    if shot is not None:
+        return screenshot(app, shot, lang_arg) if shot else 2
     saved = Settings.load(SETTINGS_PATH) if chosen_state_dir() is not None else Settings()
     code = startup_language(app, lang_arg, saved)
     language.install(code)
