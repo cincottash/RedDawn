@@ -1340,7 +1340,7 @@ class MainWindow(QMainWindow):
                 "communication with Earth).")
         # Shown on the "To Download" row, to the right of the last rover column.
         self.lib_note = label(T("Not every sol has photos, so this can be fewer than the latest sol."), "muted",
-                              wrap=True, min_width=170)
+                              wrap=True, min_width=130)
         self.lib_note.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.lib_note.setToolTip(tip)
         note_col = len(ALL_ROVERS) + 1
