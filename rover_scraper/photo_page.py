@@ -789,6 +789,8 @@ class PhotosPage(QWidget):
             self.shortcuts[key] = sc
         self.size_timer = QTimer(self, singleShot=True, interval=150)
         self.size_timer.timeout.connect(self._apply_thumb_size)
+        self.preview_timer = QTimer(self, singleShot=True, interval=150)
+        self.preview_timer.timeout.connect(self._preview_again)
         self.dirty_sols: set[tuple[str, str, int]] = set()            # sols a download added photos to
         self.recount_timer = QTimer(self, singleShot=True, interval=1500)
         self.recount_timer.timeout.connect(self._recount)
@@ -1213,7 +1215,23 @@ class PhotosPage(QWidget):
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
+        self._fit_panels()
         self._make_room()
+
+    def _fit_panels(self) -> None:
+        """The side panels get narrower with the window, so Details never goes past its edge, and their kept widths
+        back when there is room again."""
+        if not self.isVisible() or not hasattr(self, "details_edge"):      # fitted when it's shown
+            return
+        before = self.preview.size()
+        self._set_browse_width(getattr(self.settings, "photo_browse_width", 0), save=False)
+        self._set_details_width(getattr(self.settings, "photo_details_width", 0) or DETAILS_WIDTH, save=False)
+        if self.preview.size() != before:
+            self.preview_timer.start()                       # the preview at its new size, once the size settles
+
+    def _preview_again(self) -> None:
+        if self.current is not None:
+            self._show_details(self.current)
 
     def _make_room(self) -> None:
         """At full size the photo comes first: Thumbnail Size has nothing to do there, Details step aside while the
