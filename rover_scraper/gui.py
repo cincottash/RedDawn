@@ -46,7 +46,7 @@ from ratelimit import PERIODS, FileLimiter, RequestTracker
 from scan import RoverStatus, ScanStore, full_check, quick_scan
 from scraper import Report, Scraper
 from dataclasses import asdict
-from settings import OPACITY_MIN, Settings
+from settings import OPACITY_MIN, SOL_MOST, Settings, clean_sol_ranges
 from state import (APP_DATA_FILES, NO_DATA_FOLDER, Unavailable, chosen_state_dir, copy_app_data, default_state_dir,
                    keeps_app_data, save_state_dir, session_state_dir, standard_state_dir)
 
@@ -1206,6 +1206,12 @@ class MainWindow(QMainWindow):
         self.rover_status: dict[str, QLabel] = {}
         self.camera_toggles: dict[str, QToolButton] = {}
         self.camera_panels: dict[str, CameraPanel] = {}
+        self.sol_from: dict[str, QLineEdit] = {}
+        self.sol_to: dict[str, QLineEdit] = {}
+        self.sol_notes: dict[str, QLabel] = {}
+        # A note about a range appears once the typing stops, not between two digits.
+        self.sol_note_timer = QTimer(self, singleShot=True, interval=600)
+        self.sol_note_timer.timeout.connect(self._update_sol_notes)
         for name in ALL_ROVERS:
             row = QHBoxLayout()
             box = QCheckBox(name)
@@ -1225,13 +1231,32 @@ class MainWindow(QMainWindow):
             trow.setContentsMargins(26, 0, 0, 0)
             trow.addWidget(toggle)
             trow.addStretch()
+            trow.addWidget(label(T("Sols"), "muted"))
+            for ends, hint in ((self.sol_from, T("From")), (self.sol_to, T("To"))):
+                edit = QLineEdit()
+                edit.setPlaceholderText(hint)
+                edit.setAccessibleName(f"{name}: {T('Sols')}, {hint}")
+                edit.setValidator(QIntValidator(0, SOL_MOST))
+                edit.setFixedWidth(66)
+                edit.textChanged.connect(lambda _text, n=name: self._sols_typed(n))
+                if ends is self.sol_to:
+                    trow.addWidget(label("–", "muted"))
+                trow.addWidget(edit)
+                ends[name] = edit
             lay.addLayout(trow)
+            note = label(wrap=True)
+            note.setProperty("tone", "warn")
+            note.setContentsMargins(26, 0, 0, 0)
+            note.setVisible(False)
+            lay.addWidget(note)
+            self.sol_notes[name] = note
             panel = CameraPanel(lambda n=name: self._cameras_changed(n))
             panel.setVisible(False)
             lay.addWidget(panel)
             self.rover_boxes[name], self.rover_status[name] = box, status
             self.camera_toggles[name], self.camera_panels[name] = toggle, panel
             self.locked += [box, toggle, panel]
+        lay.addWidget(label(T("Leave From and To blank for all sols."), "muted", wrap=True))
         self.left_col.addWidget(frame)
 
     def _build_options_card(self) -> None:
@@ -1242,25 +1267,12 @@ class MainWindow(QMainWindow):
         lay.addWidget(self.check_existing)
         lay.addWidget(label(T("Slower. Turn off if your existing sols are complete and you only want new ones."),
                             "muted", wrap=True))
-        row = QHBoxLayout()
-        row.addWidget(label(T("Sols")))
-        self.sol_from, self.sol_to = QLineEdit(), QLineEdit()
-        for edit, hint in ((self.sol_from, T("From")), (self.sol_to, T("To"))):
-            edit.setPlaceholderText(hint)
-            edit.setValidator(QIntValidator(0, 100000))
-            edit.setFixedWidth(80)
-        row.addWidget(self.sol_from)
-        row.addWidget(label("–", "muted"))
-        row.addWidget(self.sol_to)
-        row.addStretch()
-        lay.addLayout(row)
-        lay.addWidget(label(T("Leave blank for all sols."), "muted"))
         lim = QHBoxLayout()
         self.limit_box = QCheckBox(T("Limit Downloads"))
         self.limit_box.setToolTip(T("Download at most this many photos in any rolling minute, hour or day. When the "
                                   "limit is reached the download waits, then continues by itself."))
         self.limit_box.toggled.connect(self._validate)
-        # A plain number field like the sol boxes (a spin box without arrows collapses under the style sheet).
+        # A plain number field like the Rovers card's sol boxes (a spin box without arrows collapses under the style sheet).
         self.limit_files = QLineEdit("500")
         self.limit_files.setValidator(QIntValidator(1, 1_000_000))
         self.limit_files.setFixedWidth(95)
@@ -1290,7 +1302,7 @@ class MainWindow(QMainWindow):
         self.adv.setVisible(False)
         lay.addWidget(self.adv)
         # Parallel downloads and the download limit stay editable during a download (see _live_change).
-        self.locked += [self.check_existing, self.sol_from, self.sol_to]
+        self.locked += [self.check_existing]
         self.workers.currentIndexChanged.connect(lambda _i: self._live_change())
         self.limit_box.toggled.connect(lambda _on: self._live_change())
         self.limit_files.editingFinished.connect(self._live_change)
@@ -1328,7 +1340,7 @@ class MainWindow(QMainWindow):
                 "communication with Earth).")
         # Shown on the "To Download" row, to the right of the last rover column.
         self.lib_note = label(T("Not every sol has photos, so this can be fewer than the latest sol."), "muted",
-                              wrap=True, min_width=170)
+                              wrap=True, min_width=130)
         self.lib_note.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop)
         self.lib_note.setToolTip(tip)
         note_col = len(ALL_ROVERS) + 1
@@ -1695,9 +1707,10 @@ class MainWindow(QMainWindow):
             box.setChecked(name in s.rovers)
             self.camera_panels[name].set_cameras(s.known_cameras.get(name, []), set())
             self._apply_rover_cameras(name)
+            lo, hi = s.sol_ranges.get(name, ("", ""))
+            self.sol_from[name].setText(lo)
+            self.sol_to[name].setText(hi)
         self.check_existing.setChecked(s.check_existing)
-        self.sol_from.setText(s.sol_from)
-        self.sol_to.setText(s.sol_to)
         self.workers.setValue(s.workers)
         self.limit_box.setChecked(s.limit_on)
         self.limit_files.setText(str(max(1, s.limit_files)))
@@ -1721,7 +1734,7 @@ class MainWindow(QMainWindow):
             if name in self.saved_excluded:          # an unticked rover keeps the selection it had
                 s.excluded_cameras[name] = sorted(self.saved_excluded[name])
         s.check_existing = self.check_existing.isChecked()
-        s.sol_from, s.sol_to = self.sol_from.text().strip(), self.sol_to.text().strip()
+        s.sol_ranges = clean_sol_ranges({n: [self.sol_from[n].text(), self.sol_to[n].text()] for n in ALL_ROVERS})
         s.workers = self.workers.value()
         s.limit_on = self.limit_box.isChecked()
         s.limit_files, s.limit_period = self._limit_value(), self.limit_period.currentData()
@@ -1795,6 +1808,10 @@ class MainWindow(QMainWindow):
         self.open_btn.setEnabled(folder_given)
         for w in self.locked:
             w.setEnabled(idle)
+        for name, box in self.rover_boxes.items():       # an unticked rover keeps its range, greyed out
+            for edit in (self.sol_from[name], self.sol_to[name]):
+                edit.setEnabled(idle and box.isChecked())
+        self._update_sol_notes()
         if hasattr(self, "act_choose"):
             self.act_choose.setEnabled(idle)
         if hasattr(self, "play_btn"):
@@ -2496,7 +2513,7 @@ class MainWindow(QMainWindow):
     VIEW_FIELDS = ("data_unit", "speed_unit", "speed_window", "theme", "show_log", "collapsed_cards",
                    "window_opacity", "photo_thumb_size", "photo_sol_sort", "card_order", "cards_locked",
                    "locked_cards", "left_width", "photo_browse_width", "photo_details_width")
-    OPTION_FIELDS = ("rovers", "excluded_cameras", "check_existing", "sol_from", "sol_to", "workers", "limit_on",
+    OPTION_FIELDS = ("rovers", "excluded_cameras", "check_existing", "sol_ranges", "workers", "limit_on",
                      "limit_files", "limit_period")
 
     def _reset_view(self) -> None:
@@ -2530,7 +2547,7 @@ class MainWindow(QMainWindow):
             return
         answer = QMessageBox.question(
             self, T("Reset Settings to Defaults?"),
-            T("Reset rovers, cameras, \"Check Existing Sols for Missing Photos\", the sol range, parallel downloads, "
+            T("Reset rovers, cameras, \"Check Existing Sols for Missing Photos\", the sol ranges, parallel downloads, "
             "the download limit and \"Retry Photos Unavailable at NASA\" to their defaults?\n\n"
             "Kept as they are: the photo folder, the API key, the app data folder, scan results and request "
             "counts. View options have their own reset under View."))
@@ -2755,14 +2772,50 @@ class MainWindow(QMainWindow):
                 out[name] = {c for c, b in panel.boxes.items() if b.isChecked()}
         return out or None
 
-    def _sol_bounds(self) -> tuple[int, int | None]:
-        """Sol range typed by the user (read on the GUI thread, before a task starts)."""
-        lo = int(self.sol_from.text()) if self.sol_from.text() else 0
-        hi = int(self.sol_to.text()) if self.sol_to.text() else None
-        return lo, hi
+    def _rover_bounds(self, rover: str) -> tuple[int, int | None]:
+        lo, hi = self.sol_from[rover].text(), self.sol_to[rover].text()
+        return int(lo) if lo else 0, int(hi) if hi else None
 
-    def _sol_range(self, rover: str, bounds: tuple[int, int | None]) -> tuple[int, int]:
-        lo, hi = bounds
+    def _sol_bounds(self) -> dict[str, tuple[int, int | None]]:
+        """Each ticked rover's sol range as typed (read on the GUI thread, before a task starts)."""
+        return {rover: self._rover_bounds(rover) for rover in self._selected_rovers()}
+
+    def _latest_sol(self, rover: str) -> int | None:
+        """The rover's latest sol, as far as it's known now: from Mars Vista, or else from the last scan."""
+        latest = self.rover_info.get(rover, {}).get("max_sol")
+        if latest is None:
+            st = self.store.get(self._folder()).rovers.get(rover)
+            latest = st.latest_sol if st is not None else None
+        return latest
+
+    def _sol_note(self, rover: str) -> str:
+        """Why a ticked rover's sol range has nothing to download ("" if it can have something)."""
+        if not self.rover_boxes[rover].isChecked():
+            return ""
+        lo, hi = self._rover_bounds(rover)
+        if hi is not None and lo > hi:
+            return T("Nothing to download in this range: From is higher than To.")
+        latest = self._latest_sol(rover)
+        if latest is not None and lo > latest:
+            return T("Nothing to download in this range: the latest sol is {sol}.").format(sol=f"{latest:,}")
+        return ""
+
+    def _sols_typed(self, rover: str) -> None:
+        if self._sol_note(rover):
+            self.sol_note_timer.start()
+        else:
+            self._update_sol_notes()
+
+    def _update_sol_notes(self) -> None:
+        self.sol_note_timer.stop()
+        for rover, note in self.sol_notes.items():
+            text = self._sol_note(rover)
+            if note.text() != text:
+                note.setText(text)
+            note.setVisible(bool(text))
+
+    def _sol_range(self, rover: str, bounds: dict[str, tuple[int, int | None]]) -> tuple[int, int]:
+        lo, hi = bounds[rover]
         # NASA PDS (Spirit, Opportunity) can have sols past Mars Vista's latest, so don't cap those.
         max_sol = 10 ** 6 if is_pds_rover(rover) else self.rover_info.get(rover, {}).get("max_sol", 10 ** 6)
         return lo, (max_sol if hi is None else min(hi, max_sol))
@@ -2789,7 +2842,7 @@ class MainWindow(QMainWindow):
                 "rovers": self._selected_rovers(),
                 "cameras": {r: sorted(c) for r, c in cams.items()} if cams else None,
                 "new_only": not self.check_existing.isChecked(),
-                "bounds": list(self._sol_bounds())}
+                "bounds": self._sol_bounds()}
 
     def _start_download(self) -> None:
         cp = self.checkpoint
@@ -2875,7 +2928,7 @@ class MainWindow(QMainWindow):
         self._save_key()
         rovers, new_only = params["rovers"], params["new_only"]
         cameras = {r: set(c) for r, c in params["cameras"].items()} if params["cameras"] else None
-        bounds = tuple(params["bounds"])
+        bounds = params["bounds"]
         key, workers = self._key(), self.workers.value()
         limiter = self._make_limiter()
         self.run_params = params
@@ -3097,6 +3150,7 @@ class MainWindow(QMainWindow):
                 panel.set_cameras(cams, set())
                 self._apply_rover_cameras(name)
         self._update_camera_toggles()
+        self._update_sol_notes()
         self._refresh_library()
 
     def _on_progress(self, e: dict) -> None:
