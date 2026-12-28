@@ -1227,8 +1227,9 @@ class PhotosPage(QWidget):
                 - self.details_card.minimumWidth())
         self.size_label.setVisible(not full)
         self.size_slider.setVisible(not full)
-        self.head.setDirection(QBoxLayout.Direction.LeftToRight if full or left >= FULL_LEAST
-                               else QBoxLayout.Direction.TopToBottom)
+        beside = full or left >= FULL_LEAST
+        self.head.setDirection(QBoxLayout.Direction.LeftToRight if beside else QBoxLayout.Direction.TopToBottom)
+        self.size_slider.setFixedWidth(140 if beside else 100)      # shorter, so its label is never cut off
         self.details_card.setVisible(not full or left >= FULL_LEAST)
         alone = left + self.details_card.minimumWidth() + self.layout().spacing()       # with Details gone
         self.browse_card.setVisible(not full or self.height() >= FULL_LOW or alone >= FULL_WIDE)
