@@ -376,7 +376,7 @@
    "es": "▶  Iniciar"
   },
   {
-   "en": "Choose where photos are saved",
+   "en": "Choose Where Photos Are Saved",
    "es": "Elegir dónde se guardan las fotos"
   },
   {
@@ -388,8 +388,8 @@
    "es": "Abrir carpeta"
   },
   {
-   "en": "Paste your Mars Vista API key",
-   "es": "Pega tu clave de API de Mars Vista"
+   "en": "Paste a Mars Vista API Key",
+   "es": "Pega una clave de API de Mars Vista"
   },
   {
    "en": "Show",
@@ -1628,8 +1628,8 @@
    "es": "Haz clic para ver a tamaño completo"
   },
   {
-   "en": "Why it's a favorite (optional)",
-   "es": "Por qué es favorita (opcional)"
+   "en": "Add a Note (Optional)",
+   "es": "Agrega una nota (opcional)"
   },
   {
    "en": "☆  Add to Favorites",

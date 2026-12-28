@@ -1,7 +1,7 @@
 # Builds the desktop app for Windows (RedDawn.exe) and Linux (RedDawn-x86_64.AppImage).
 #
-# - Pull requests and manual runs: build both, check that each starts, and keep them as downloadable artifacts of
-#   the run for 14 days (nothing is published).
+# - Pull requests and manual runs: build both, check that each has all its parts and starts, and keep them, with a
+#   picture of each one's window, as downloadable artifacts of the run for 14 days (nothing is published).
 # - Every merge into main: the same, then publish a GitHub Release with both files attached, tagged with the next
 #   version (v1.1.1 -> v1.1.2). Put [minor] or [major] in the PR title for v1.2.0 or v2.0.0 instead.
 # - A version tag pushed by hand (git tag v1.5.0; git push origin v1.5.0) also publishes a release.
@@ -111,6 +111,20 @@ jobs:
             throw "The .exe's version details are wrong"
           }
 
+      - name: Check every part is in the .exe
+        # --self-check tries the parts the app needs but wouldn't miss at its start (a windowed .exe prints nothing,
+        # so it writes them to a file); --screenshot draws its window, to look at.
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $env:QT_QPA_FONTDIR = "$env:WINDIR\Fonts"
+          New-Item -ItemType Directory -Force pictures | Out-Null
+          $p = Start-Process dist/RedDawn.exe -ArgumentList "--self-check", "self-check.txt" -PassThru -Wait
+          if (Test-Path self-check.txt) { Get-Content self-check.txt }
+          if ($p.ExitCode -ne 0) { throw "The self-check failed (code $($p.ExitCode))" }
+          $p = Start-Process dist/RedDawn.exe -ArgumentList "--screenshot", "pictures/windows.png" -PassThru -Wait
+          if ($p.ExitCode -ne 0 -or -not (Test-Path pictures/windows.png)) { throw "It didn't draw its window" }
+
       - name: Check the .exe starts
         shell: pwsh
         run: |
@@ -125,6 +139,12 @@ jobs:
         with:
           name: RedDawn-windows
           path: dist/RedDawn.exe
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: picture-windows
+          path: pictures/*.png
           retention-days: 14
 
   linux:
@@ -148,7 +168,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 \
             libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 libxcb-render-util0 libxcb-image0 \
-            libfontconfig1 libdbus-1-3
+            libfontconfig1 libdbus-1-3 xvfb xauth fonts-noto-core      # the last three: for the picture of its window
 
       - name: Install dependencies
         run: |
@@ -170,6 +190,17 @@ jobs:
           cp build-output/build-*/RedDawn-x86_64.AppImage dist/
           ls -l dist
 
+      - name: Check every part is in the AppImage
+        # As for the .exe. The window is drawn on a virtual screen, so Qt's X11 part is tried too.
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          mkdir -p pictures
+          QT_QPA_PLATFORM=offscreen ./dist/RedDawn-x86_64.AppImage --self-check
+          QT_QPA_PLATFORM=xcb xvfb-run -a -s "-screen 0 1600x1200x24" \
+            ./dist/RedDawn-x86_64.AppImage --screenshot pictures/linux.png
+          test -s pictures/linux.png
+
       - name: Check the AppImage starts
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
@@ -186,6 +217,12 @@ jobs:
         with:
           name: RedDawn-linux
           path: dist/RedDawn-x86_64.AppImage
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: picture-linux
+          path: pictures/*.png
           retention-days: 14
 
   release:

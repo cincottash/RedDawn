@@ -973,7 +973,7 @@ class PhotosPage(QWidget):
         nl.setContentsMargins(0, 0, 0, 0)
         nl.addWidget(_label(T("Note"), "rowHead"))
         self.note_edit = QLineEdit()
-        self.note_edit.setPlaceholderText(T("Why it's a favorite (optional)"))
+        self.note_edit.setPlaceholderText(T("Add a Note (Optional)"))
         self.note_edit.editingFinished.connect(self._save_note)
         nl.addWidget(self.note_edit, 1)
         dl.addWidget(self.note_row)
