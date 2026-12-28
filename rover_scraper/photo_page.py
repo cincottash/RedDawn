@@ -22,7 +22,7 @@ from PySide6.QtCore import (QAbstractListModel, QEvent, QItemSelectionModel, QMo
                             QRectF, QSize, Qt, QTimer, QUrl, Signal)
 from PySide6.QtGui import (QColor, QDesktopServices, QImage, QIntValidator, QKeySequence, QPainter,
                            QPalette, QPixmap, QShortcut)
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
+from PySide6.QtWidgets import (QAbstractItemView, QBoxLayout, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout,
                                QInputDialog, QLabel,
                                QLineEdit, QListView, QMenu, QMessageBox, QPushButton, QSizePolicy, QSlider,
                                QStackedWidget, QStyle, QStyledItemDelegate, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
@@ -864,11 +864,13 @@ class PhotosPage(QWidget):
 
         # Thumbnails, or one photo at full size
         middle, ml = _card()
-        head = QHBoxLayout()
+        head = self.head = QBoxLayout(QBoxLayout.Direction.LeftToRight)     # one above the other when narrow
         self.grid_title = _label("", "value", wrap=True)     # a second line when a long title doesn't fit
         head.addWidget(self.grid_title, 1)
+        size_row = QHBoxLayout()
+        head.addLayout(size_row)
         self.size_label = _label(T("Thumbnail Size"), "rowHead")
-        head.addWidget(self.size_label)
+        size_row.addWidget(self.size_label)
         self.size_slider = QSlider(Qt.Orientation.Horizontal)
         self.size_slider.setRange(THUMB_MIN, THUMB_MAX)
         self.size_slider.setSingleStep(16)
@@ -876,7 +878,8 @@ class PhotosPage(QWidget):
         self.size_slider.setFixedWidth(140)
         self.size_slider.setValue(self._thumb_size())
         self.size_slider.valueChanged.connect(lambda _v: self.size_timer.start())
-        head.addWidget(self.size_slider)
+        size_row.addWidget(self.size_slider)
+        size_row.addStretch()
         ml.addLayout(head)
         self.stack = QStackedWidget()
         self.model = PhotoGridModel(self.loader, self)
@@ -1224,6 +1227,8 @@ class PhotosPage(QWidget):
                 - self.details_card.minimumWidth())
         self.size_label.setVisible(not full)
         self.size_slider.setVisible(not full)
+        self.head.setDirection(QBoxLayout.Direction.LeftToRight if full or left >= FULL_LEAST
+                               else QBoxLayout.Direction.TopToBottom)
         self.details_card.setVisible(not full or left >= FULL_LEAST)
         alone = left + self.details_card.minimumWidth() + self.layout().spacing()       # with Details gone
         self.browse_card.setVisible(not full or self.height() >= FULL_LOW or alone >= FULL_WIDE)
