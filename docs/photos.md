@@ -33,6 +33,9 @@ them to Favorites or to a flipbook, copy them (to paste into a flipbook), *View 
 photo, and a double-click switches between *Fit* and *Actual Size*. *Previous* and *Next* (or the arrow keys) step
 through the camera's photos; <kbd>Esc</kbd> goes back.
 
+In a small window the photo gets the room: *Details* steps aside, and in a very small one so does *Browse*. Both are back
+in the thumbnails, or in a larger window.
+
 ![A photo at full size, with Previous, Next, Fit, Actual Size and Favorite above it, and the flipbook bar below it: Play, Speed, Loop, Skip Odd Sizes, Reverse, Export and Save Flipbook](../.github/readme/photo_full.png)
 
 ## When and where each photo was taken
