@@ -620,8 +620,8 @@
    "es": "¿Restablecer la configuración predeterminada?"
   },
   {
-   "en": "Reset rovers, cameras, \"Check Existing Sols for Missing Photos\", the sol range, parallel downloads, the download limit and \"Retry Photos Unavailable at NASA\" to their defaults?\n\nKept as they are: the photo folder, the API key, the app data folder, scan results and request counts. View options have their own reset under View.",
-   "es": "¿Volver a los valores predeterminados los róveres, las cámaras, \"Buscar fotos faltantes en los soles existentes\", el rango de soles, las descargas en paralelo, el límite de descargas y \"Reintentar fotos no disponibles en la NASA\"?\n\nSe conservan tal como están: la carpeta de fotos, la clave de API, la carpeta de datos de la app, los resultados de escaneo y el conteo de solicitudes. Las opciones de vista tienen su propio restablecimiento en Ver."
+   "en": "Reset rovers, cameras, \"Check Existing Sols for Missing Photos\", the sol ranges, parallel downloads, the download limit and \"Retry Photos Unavailable at NASA\" to their defaults?\n\nKept as they are: the photo folder, the API key, the app data folder, scan results and request counts. View options have their own reset under View.",
+   "es": "¿Volver a los valores predeterminados los róveres, las cámaras, \"Buscar fotos faltantes en los soles existentes\", los rangos de soles, las descargas en paralelo, el límite de descargas y \"Reintentar fotos no disponibles en la NASA\"?\n\nSe conservan tal como están: la carpeta de fotos, la clave de API, la carpeta de datos de la app, los resultados de escaneo y el conteo de solicitudes. Las opciones de vista tienen su propio restablecimiento en Ver."
   },
   {
    "en": "Settings reset to defaults.",
@@ -654,6 +654,10 @@
   {
    "en": "Create Folder?",
    "es": "¿Crear la carpeta?"
+  },
+  {
+   "en": "Nothing to download in this range: From is higher than To.",
+   "es": "Nada que descargar en este rango: Desde es mayor que Hasta."
   },
   {
    "en": "Folder Already Has Photos",
@@ -760,24 +764,12 @@
    "es": "Cámaras ▸"
   },
   {
+   "en": "Leave From and To blank for all sols.",
+   "es": "Deja Desde y Hasta en blanco para todos los soles."
+  },
+  {
    "en": "Slower. Turn off if your existing sols are complete and you only want new ones.",
    "es": "Más lento. Desactívalo si tus soles existentes están completos y solo quieres los nuevos."
-  },
-  {
-   "en": "Sols",
-   "es": "Soles"
-  },
-  {
-   "en": "From",
-   "es": "Desde"
-  },
-  {
-   "en": "To",
-   "es": "Hasta"
-  },
-  {
-   "en": "Leave blank for all sols.",
-   "es": "Déjalo en blanco para todos los soles."
   },
   {
    "en": "Photos",
@@ -1040,6 +1032,18 @@
    "es": "Las fotos vienen del archivo Planetary Data System de la NASA (sin solicitudes a Mars Vista)."
   },
   {
+   "en": "Sols",
+   "es": "Soles"
+  },
+  {
+   "en": "From",
+   "es": "Desde"
+  },
+  {
+   "en": "To",
+   "es": "Hasta"
+  },
+  {
    "en": "Locked in place: this card can't be dragged, and the other cards move around it. Click to unlock it.",
    "es": "Bloqueada en su lugar: esta tarjeta no se puede arrastrar y las demás se mueven a su alrededor. Haz clic para desbloquearla."
   },
@@ -1126,6 +1130,10 @@
   {
    "en": "Created folder {folder}",
    "es": "Se creó la carpeta {folder}"
+  },
+  {
+   "en": "Nothing to download in this range: the latest sol is {sol}.",
+   "es": "Nada que descargar en este rango: el último sol es el {sol}."
   },
   {
    "en": "Paused Download",

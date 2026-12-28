@@ -74,20 +74,22 @@ columns, the padlocks and the width are kept; *View > Reset View Options* puts t
 
 ### Rovers and cameras
 
-<img align="right" width="300" src=".github/readme/rovers.png" alt="The Rovers card, with Perseverance's cameras open and three of them unticked">
+<img align="right" width="300" src=".github/readme/rovers.png" alt="The Rovers card: a sol range for each rover, and Perseverance's cameras open with three of them unticked">
 
 Tick a rover to include it. *Cameras* opens its list of cameras, so you can leave out the ones you don't want.
 Unticking a rover unticks its cameras; ticking it again brings back the cameras you had.
+
+*Sols* takes a range of its own for each rover: *From*, *To* or both. Leave them blank for all sols. A line under
+the rover says so when its range has nothing to download, such as a *From* after its latest sol.
 
 <br clear="right">
 
 ### Options
 
-<img align="right" width="300" src=".github/readme/options.png" alt="The Options card: Check Existing Sols for Missing Photos, a sol range, Limit Downloads to 500 photos per hour, and Parallel Downloads">
+<img align="right" width="300" src=".github/readme/options.png" alt="The Options card: Check Existing Sols for Missing Photos, Limit Downloads to 500 photos per hour, and Parallel Downloads">
 
 - **Check Existing Sols for Missing Photos:** also fill in gaps in sols you already have (slower). Untick it to
   download only sols newer than your newest.
-- **Sols:** a range of sols. Leave both boxes blank for all.
 - **Limit Downloads:** at most this many photos per minute, hour or day. When the limit is reached, the download
   waits and carries on by itself.
 - **Advanced > Parallel Downloads:** photos downloaded at once (1–16, default 6).
@@ -311,7 +313,7 @@ folder picker instead of the system's, because the system's can't be see-through
   every photo saved or skipped), Window Opacity, Reset View Options.
 - **Help:** Mars Vista Website, Open App Data Folder, Report a Problem (the project's GitHub issues), About.
 
-*Reset Settings to Defaults* resets rovers, cameras, the sol range, parallel downloads, the download limit and
+*Reset Settings to Defaults* resets rovers, cameras, the sol ranges, parallel downloads, the download limit and
 the retry option. The photo folder, the API key, the language, the app data folder, scan results and request
 counts are kept.
 View options have their own reset: *Reset View Options* puts units, speed averaging, the theme, the activity log,
@@ -524,7 +526,7 @@ the desktop app only; the command line runs from the source code.
   `--appimage-extract-and-run`. The API key is kept in your desktop's keyring (GNOME Keyring or KWallet); without
   one, the key has to be entered each session.
 
-**Building them yourself.** You need Python 3.10 or newer and a copy of the project (`git clone`, as above). No
+**Building them yourself.** You need Python 3.10.1 or newer and a copy of the project (`git clone`, as above). No
 other setup is needed: the first build sets up its own Python environment with the libraries and PyInstaller, in
 `build-venv` inside the `--out` folder (a minute or two, about 250 MB). Later builds into the same folder reuse it,
 and update it when the requirements change. If the Python you run it with already has them installed, it's used

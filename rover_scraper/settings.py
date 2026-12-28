@@ -10,6 +10,22 @@ from dataclasses import asdict, dataclass, field, fields
 from api import SUPPORTED_ROVERS
 
 OPACITY_MIN = 30                         # View > Window Opacity goes from 30 % to 100 %
+SOL_MOST = 100_000                       # the highest number the sol boxes take
+
+
+def clean_sol_ranges(ranges) -> dict[str, list[str]]:
+    """The sol ranges with anything that isn't a sol number (a hand-edited file) blank, and without the rovers
+    whose range is all sols. From 0 is the same as no From."""
+    out = {}
+    for rover, ends in (ranges.items() if isinstance(ranges, dict) else ()):
+        if not isinstance(ends, (list, tuple)) or len(ends) != 2:
+            continue
+        lo, hi = (str(int(e)) if isinstance(e, str) and e.isascii() and e.isdigit() and int(e) <= SOL_MOST else ""
+                  for e in ends)
+        lo = "" if lo == "0" else lo
+        if lo or hi:
+            out[rover] = [lo, hi]
+    return out
 
 
 @dataclass
@@ -22,8 +38,8 @@ class Settings:
     excluded_cameras: dict[str, list[str]] = field(default_factory=dict)
     known_cameras: dict[str, list[str]] = field(default_factory=dict)   # cached from the API, for offline display
     check_existing: bool = True
-    sol_from: str = ""
-    sol_to: str = ""
+    # The sols to download, per rover: [from, to] as typed, "" for no limit. A rover without an entry: all sols.
+    sol_ranges: dict[str, list[str]] = field(default_factory=dict)
     workers: int = 6
     limit_on: bool = False               # the user's own download limit (Options > Advanced)
     limit_files: int = 500
@@ -73,6 +89,9 @@ class Settings:
         if not isinstance(s.locked_cards, list):
             s.locked_cards = []
         s.locked_cards = [n for n in s.locked_cards if isinstance(n, str)]
+        if "sol_ranges" not in raw:          # up to v1.6.16 one range, sol_from and sol_to, was used for every rover
+            s.sol_ranges = {rover: [raw.get("sol_from"), raw.get("sol_to")] for rover in SUPPORTED_ROVERS}
+        s.sol_ranges = clean_sol_ranges(s.sol_ranges)
         return s
 
     def save(self, path: str) -> None:
