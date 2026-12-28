@@ -651,9 +651,11 @@ class WrapLabel(QLabel):
             self.setMinimumWidth(min_width)
 
     def _fit(self) -> None:
+        kept = self.minimumHeight()
+        if kept:                             # Qt counts it into the answer: the label would never get lower again
+            self.setMinimumHeight(0)
         need = self.heightForWidth(max(1, self.width()))
-        if need > 0 and self.minimumHeight() != need:
-            self.setMinimumHeight(need)
+        self.setMinimumHeight(need if need > 0 else kept)
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
