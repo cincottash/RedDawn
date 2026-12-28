@@ -487,7 +487,7 @@ def apply_theme(app: QApplication, t: dict, only=None) -> None:
         QLabel#pill[tone="err"] {{ color: {t['err']}; background: {t['err_bg']}; }}
         QLabel#pill[tone="idle"] {{ color: {t['muted']}; background: {t['track']}; }}
         QLabel[tone="err"] {{ color: {t['err']}; }}
-        QLabel[tone="warn"] {{ color: {t['warn']}; }}
+        QLabel[tone="warn"], QLabel#muted[tone="warn"] {{ color: {t['warn']}; }}
         QScrollArea {{ background: transparent; border: none; }}
         QScrollArea > QWidget#qt_scrollarea_viewport, QScrollArea > QWidget#qt_scrollarea_viewport > QWidget {{
             background: transparent; border: none; }}
