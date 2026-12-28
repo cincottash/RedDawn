@@ -35,6 +35,7 @@ from language import T, short_date
 from photo_library import (PhotoFile, camera_name, cameras_in, earth_date, find_photos, photo_from_path, photos_in,
                            rovers_in, sols_in)
 from count_cache import Cams, CountCache, read_sol, total as count_total
+from wrap_row import CardScroll, WrapRow
 
 THUMB_MIN, THUMB_MAX = 64, 256
 LIST_CACHE_MAX = 60                # photo lists of sols and cameras kept in memory
@@ -46,6 +47,8 @@ DETAILS_LEAST = 260                # ... and the least
 PREVIEW_SIZE = (290, 240)          # the Details preview at the usual width (it grows and shrinks with the panel)
 PANEL_MOST = 700                   # a side panel at most ...
 MIDDLE_LEAST = 360                 # ... and the photos between them keep at least this much
+FULL_LEAST = 480                   # a photo at full size with less width than this takes the Details panel's place too
+FULL_LOW, FULL_WIDE = 560, 700     # ... and Browse's, when the page is lower than this and still narrower than this
 
 
 from language import count_text  # noqa: E402  ("1 sol", "2 sols", in the language in use)
@@ -663,9 +666,11 @@ class WrapLabel(QLabel):
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
 
     def _fit(self) -> None:
+        kept = self.minimumHeight()
+        if kept:                             # Qt counts it into the answer: the label would never get lower again
+            self.setMinimumHeight(0)
         need = self.heightForWidth(max(1, self.width()))
-        if need > 0 and self.minimumHeight() != need:
-            self.setMinimumHeight(need)
+        self.setMinimumHeight(need if need > 0 else kept)
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -905,7 +910,7 @@ class PhotosPage(QWidget):
         fl = QVBoxLayout(full)
         fl.setContentsMargins(0, 0, 0, 0)
         fl.setSpacing(6)
-        bar = QHBoxLayout()
+        bar = WrapRow()                                       # a second line in a narrow window
         self.back_btn = QPushButton(T("◀  Back to Thumbnails"))
         self.back_btn.setToolTip(T("Esc"))
         self.back_btn.clicked.connect(self.close_full)
@@ -918,9 +923,7 @@ class PhotosPage(QWidget):
         self.next_btn.setToolTip(T("Right arrow"))
         self.next_btn.clicked.connect(lambda: self.step(1))
         self.position = _label("", "muted")
-        bar.addWidget(self.prev_btn)
-        bar.addWidget(self.position)
-        bar.addWidget(self.next_btn)
+        bar.addGroup(self.prev_btn, self.position, self.next_btn)
         bar.addStretch()
         self.fit_btn = QPushButton(T("Fit"))
         self.fit_btn.setToolTip(T("Fit the photo to the view (double-click the photo to switch)"))
@@ -928,9 +931,7 @@ class PhotosPage(QWidget):
         self.actual_btn = QPushButton(T("Actual Size"))
         self.actual_btn.clicked.connect(lambda: self.viewer.set_zoom(1.0))
         self.zoom_label = _label("", "muted")
-        bar.addWidget(self.zoom_label)
-        bar.addWidget(self.fit_btn)
-        bar.addWidget(self.actual_btn)
+        bar.addGroup(self.zoom_label, self.fit_btn, self.actual_btn)
         self.fav_full_btn = QPushButton(T("☆  Favorite"))
         self.fav_full_btn.setToolTip(T("Add to Favorites, or remove (F)"))
         self.fav_full_btn.clicked.connect(self.toggle_favorite)
@@ -950,8 +951,13 @@ class PhotosPage(QWidget):
         body.addWidget(middle, 1)
 
         # Details of the chosen photo
-        details, dl = _card(T("Details"))
+        details, card_lay = _card(T("Details"))
         details.setFixedWidth(DETAILS_WIDTH)
+        m = card_lay.contentsMargins()
+        card_lay.setContentsMargins(m.left(), m.top(), 0, m.bottom())
+        self.details_scroll = CardScroll(m.right(), card_lay.spacing())
+        card_lay.addWidget(self.details_scroll, 1)
+        dl = self.details_scroll.lay
         self.preview = QLabel()
         self.preview.setObjectName("photoPreview")
         self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -994,14 +1000,13 @@ class PhotosPage(QWidget):
         fav_row.addWidget(self.fav_btn)
         fav_row.addStretch()
         dl.addLayout(fav_row)
-        btns = QHBoxLayout()
+        btns = WrapRow(8)
         self.full_btn = QPushButton(T("View Full Size"))
         self.full_btn.clicked.connect(self.open_full)
         self.folder_btn = QPushButton(T("Show in Folder"))
         self.folder_btn.clicked.connect(lambda: self.current and show_in_folder(self.current.path))
         btns.addWidget(self.full_btn)
         btns.addWidget(self.folder_btn)
-        btns.addStretch()
         dl.addLayout(btns)
         dl.addStretch(1)
         body.addWidget(details)
@@ -1018,6 +1023,7 @@ class PhotosPage(QWidget):
         self.details_edge.done = lambda px: self._set_details_width(px, save=True)
         self.details_edge.reset = lambda: self._set_details_width(DETAILS_WIDTH, save=True)
         self._set_details_width(getattr(self.settings, "photo_details_width", 0) or DETAILS_WIDTH, save=False)
+        self.stack.currentChanged.connect(lambda _i: self._make_room())
 
     def _thumb_size(self) -> int:
         return min(THUMB_MAX, max(THUMB_MIN, int(getattr(self.settings, "photo_thumb_size", 128) or 128)))
@@ -1201,6 +1207,26 @@ class PhotosPage(QWidget):
             most = min(most, self.width() - m.left() - m.right() - 2 * self.layout().spacing() - other.width()
                        - MIDDLE_LEAST)
         return most
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._make_room()
+
+    def _make_room(self) -> None:
+        """At full size the photo comes first: Thumbnail Size has nothing to do there, Details step aside while the
+        window is too narrow for both, and so does Browse while the window is low as well (the controls take several
+        lines then). Both are back in the thumbnails, or in a larger window."""
+        if not hasattr(self, "details_edge"):                # still being built
+            return
+        full = self.stack.currentWidget() is self.full_page
+        m = self.layout().contentsMargins()
+        left = (self.width() - m.left() - m.right() - 2 * self.layout().spacing() - self.browse_card.minimumWidth()
+                - self.details_card.minimumWidth())
+        self.size_label.setVisible(not full)
+        self.size_slider.setVisible(not full)
+        self.details_card.setVisible(not full or left >= FULL_LEAST)
+        alone = left + self.details_card.minimumWidth() + self.layout().spacing()       # with Details gone
+        self.browse_card.setVisible(not full or self.height() >= FULL_LOW or alone >= FULL_WIDE)
 
     def _set_browse_width(self, px: int, save: bool) -> None:
         """The Browse panel's width (0: its usual width): kept (save) or only shown while its edge is dragged."""

@@ -12,11 +12,12 @@ from typing import Callable
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QImage, QPixmap
-from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QLabel, QPushButton, QSlider, QVBoxLayout, QWidget
 
 from image_read import image_size
 from language import T
 from photo_library import PhotoFile
+from wrap_row import SteadyLabel, WrapRow
 
 FPS_MIN, FPS_MAX = 1, 30
 KEEP_ALL = 150              # frames kept in memory for looping without reading them again; longer runs stream
@@ -295,24 +296,20 @@ class FlipbookBar(QWidget):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 4, 0, 0)
         lay.setSpacing(6)
-        row1 = QHBoxLayout()
+        row1 = WrapRow(12)                       # both rows go on in another line in a narrow window
         self.play_btn = QPushButton(T("▶  Play"))
         self.play_btn.setObjectName("primary")
         self.play_btn.setToolTip(T("Play as a flipbook (P): the photos you selected, or this photo's whole camera "
                                  "folder"))
         row1.addWidget(self.play_btn)
-        row1.addSpacing(10)
-        row1.addWidget(QLabel(T("Speed")))
         self.speed = QSlider(Qt.Orientation.Horizontal)
         self.speed.setRange(FPS_MIN, FPS_MAX)
         self.speed.setValue(8)
         self.speed.setFixedWidth(160)
-        row1.addWidget(self.speed)
         self.speed_label = QLabel("")
         self.speed_label.setObjectName("muted")
         self.speed_label.setMinimumWidth(self.speed_label.fontMetrics().horizontalAdvance(speed_text(30)) + 6)
-        row1.addWidget(self.speed_label)
-        row1.addSpacing(10)
+        row1.addGroup(QLabel(T("Speed")), self.speed, self.speed_label)
         self.loop_box = QCheckBox(T("Loop"))
         self.loop_box.setChecked(True)
         self.loop_box.setToolTip(T("Start again from the first photo after the last"))
@@ -324,11 +321,11 @@ class FlipbookBar(QWidget):
                                  "jump; untick it to play every photo"))
         row1.addWidget(self.same_box)
         row1.addStretch()
-        self.status = QLabel("")
+        self.status = SteadyLabel("")
         self.status.setObjectName("muted")
         row1.addWidget(self.status)
         lay.addLayout(row1)
-        row2 = QHBoxLayout()
+        row2 = WrapRow()
         self.book_label = QLabel("")
         self.book_label.setObjectName("value")
         row2.addWidget(self.book_label)
