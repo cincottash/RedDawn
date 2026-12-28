@@ -18,6 +18,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REQUIREMENTS = [os.path.join(ROOT, "requirements.txt"), os.path.join(ROOT, "packaging", "requirements-build.txt")]
 NEEDED = ("PyInstaller", "PySide6", "requests", "keyring", "PIL")
 MIN_PYTHON = (3, 10)
+BROKEN_PYTHON = (3, 10, 0)       # a bug in its dis module makes PyInstaller fail; fixed in 3.10.1
 _MARK = "ROVER_BUILD_ENV"          # set while the build reruns inside the private environment, to avoid a loop
 
 
@@ -35,10 +36,13 @@ def _requirements_hash() -> str:
 
 def ensure(out: str) -> None:
     """Return if this Python can build; otherwise set up <out>/build-venv and rerun the script there (not
-    returning). Exits with a message if this Python is too old or the setup fails."""
+    returning). Exits with a message if this Python can't build or the setup fails."""
     if sys.version_info < MIN_PYTHON:
         sys.exit(f"The build needs Python {'.'.join(map(str, MIN_PYTHON))} or newer; this is "
                  f"{sys.version.split()[0]}.")
+    if sys.version_info[:3] == BROKEN_PYTHON:
+        sys.exit("The build doesn't work with Python 3.10.0: a bug in that version makes PyInstaller fail. "
+                 "Install a newer Python (3.10.1 or later) and run the build again.")
     missing = _missing()
     if not missing:
         return
