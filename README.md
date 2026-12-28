@@ -130,7 +130,7 @@ requests it needs, without downloading anything. *Start Now* starts it.
 - **Pause** finishes the photos in progress and remembers where it was. **Resume** carries on from that sol.
 - **Stop** (or closing the app) ends the run. Finished photos are always kept.
 - **During a download**, *Parallel Downloads* and *Limit Downloads* can change and apply at once. Rovers,
-  cameras and the sol range are locked until the run ends.
+  cameras and the sol ranges are locked until the run ends.
 
 Every card can fold to its title bar with its *Hide* link (*Show* opens it again), and the app remembers which
 are folded.
@@ -346,7 +346,7 @@ and flipbooks are never reset.
   for Spirit and Opportunity, which have no limit.
 - **Limit Downloads:** with 500 per hour, no 60-minute stretch has more than 500 photo downloads. Typing a number
   or choosing a period turns the limit on; untick the box to turn it off.
-- **Paused, then changed:** if you change rovers, cameras or the sol range while paused, Resume asks whether to
+- **Paused, then changed:** if you change rovers, cameras or the sol ranges while paused, Resume asks whether to
   carry on with the original choices or start a new download with the new ones.
 
 </details>
