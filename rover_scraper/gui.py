@@ -541,6 +541,7 @@ def apply_theme(app: QApplication, t: dict, only=None) -> None:
         QFrame#header {{ border-bottom: 1px solid {t['border']}; }}
         QFrame#bottomBar {{ border-top: 1px solid {t['border']}; }}
         QFrame#card {{ background: {t['card']}; border: 1px solid {t['border']}; border-radius: 8px; }}
+        QFrame#card[locked="true"] {{ border: 1px solid {t['accent']}; }}
         QFrame#card QLabel, QFrame#card QCheckBox {{ background: transparent; }}
         QLabel#appTitle {{ font-size: 13pt; font-weight: 600; }}
         QLabel#cardTitle {{ color: {t['muted']}; font-size: 8.5pt; font-weight: 700; letter-spacing: 0.6px; }}

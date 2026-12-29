@@ -133,7 +133,13 @@ class CardMover(QObject):
         return [w for w in (head.itemAt(i).widget() for i in range(head.count())) if isinstance(w, QLabel)]
 
     def _show_draggable(self, frame: QFrame) -> None:
-        """The title shows an open hand where the card can be dragged, and says why not where it can't."""
+        """The title shows an open hand where the card can be dragged, and says why not where it can't. A card locked
+        on its own is outlined in the theme's accent color (the style sheet's QFrame#card[locked="true"])."""
+        fixed = self.cards[frame].fixed
+        if bool(frame.property("locked")) != fixed:
+            frame.setProperty("locked", fixed)
+            frame.style().unpolish(frame)                   # the style sheet looks at the property again
+            frame.style().polish(frame)
         if self.movable(frame):
             tip = T("Drag this card (by its title or any empty part) to another place, in this column or the other "
                     "one.")
