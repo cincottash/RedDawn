@@ -9,8 +9,9 @@ folded. Cards can also be **dragged** to another place, in their column or the o
 into the left column): take a card by its title or any empty part of it. The card shows faint where it will land, and
 the other cards slide aside to make room. A column scrolls while a card is held near its top or bottom.
 
-- The **padlock** in a card's title row locks that card in place: it can't be dragged, and the other cards move around
-  it. Tick **Lock Cards** in the top bar to keep every card where it is.
+- The **padlock** in a card's title row locks that card at the top of its column: it stays there, and the other cards
+  move below it. Several locked cards stack in the order they were locked. Click the padlock again to unlock the card.
+- Tick **Lock Cards** in the top bar to keep every card where it is.
 - Drag the **edge between the columns** to make the left one wider or narrower (double-click it for the usual width).
 - The order, the columns, the padlocks and the width are kept; *View > Reset View Options* puts them back.
 
