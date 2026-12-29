@@ -1654,11 +1654,10 @@ class MainWindow(QMainWindow):
         self._save_settings()
 
     def _apply_card_order(self) -> None:
-        """The saved order of each column (a card in the other column's list goes there), each card's padlock,
-        Lock Cards and the left column's width."""
+        """The saved order of each column (a card in the other column's list goes there), each card's padlock (the
+        locked ones come first), Lock Cards and the left column's width."""
+        self.card_mover.set_locked_cards(self.settings.locked_cards)
         self.card_mover.apply_orders({k: list(v) for k, v in self.settings.card_order.items()})
-        for name in self.card_locks:
-            self.card_mover.set_card_locked(name, self._card_locked(name))
         self._show_cards_locked()
         self._update_stretch()
         self._set_left_width(self.settings.left_width or LEFT_WIDTH, save=False)
@@ -1684,6 +1683,11 @@ class MainWindow(QMainWindow):
         return name in self.settings.locked_cards
 
     def _set_card_locked(self, name: str, locked: bool, save: bool = True) -> None:
+        """Locked, the card goes to the top of its column and stays there; unlocked, it comes after the locked ones
+        (the mover's moved() then saves the new order)."""
+        if self.card_mover.dragging is not None:        # not in the middle of a drag: the padlock stays as it is
+            self._update_lock(name)
+            return
         was = self._card_locked(name)
         self.settings.locked_cards = [n for n in self.settings.locked_cards if n != name] + ([name] if locked else [])
         self.card_mover.set_card_locked(name, locked)
@@ -1705,11 +1709,12 @@ class MainWindow(QMainWindow):
                               "window)."))
             lock.setAccessibleName(T("Card Locked"))
         elif own:
-            lock.setToolTip(T("Locked in place: this card can't be dragged, and the other cards move around it. "
-                              "Click to unlock it."))
+            lock.setToolTip(T("Locked at the top of its column: this card stays there, and the other cards move below "
+                              "it. Click to unlock it."))
             lock.setAccessibleName(T("Unlock Card"))
         else:
-            lock.setToolTip(T("Lock this card in place: it can't be dragged, and the other cards move around it."))
+            lock.setToolTip(T("Lock this card at the top of its column: it stays there, and the other cards move below "
+                              "it."))
             lock.setAccessibleName(T("Lock Card"))
         lock.update()
 

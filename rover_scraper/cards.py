@@ -6,8 +6,10 @@ the same way they rearrange themselves and resize themselves").
   one. A see-through copy follows the pointer, the card itself shows faint at the place it will land, and the other
   cards slide aside to make room. Letting go outside the columns puts everything back. A column scrolls while the
   card is held near its top or bottom. Only Hide / Show fold a card; a click on the title does nothing.
-- Locks: Lock Cards (set_locked) keeps every card still. A card locked on its own (its padlock, CardLock) can't be
-  picked up, and keeps its place in its column (the same number of cards above it) while the others move around it.
+- Locks: Lock Cards (set_locked) keeps every card still. A card locked on its own (its padlock, CardLock) slides to
+  the top of its column, below the ones locked before it, and stays there: it can't be picked up, and no other card
+  can land above it. (Locked in the middle of a column it can't hold still: the cards above it get taller, shorter
+  or leave. The user, 2026-12-29: "Locking it should mean it cannot change its position".)
 - PanelEdge: a panel's edge, dragged to make the panel wider or narrower; double-click or right-click > Reset Panel
   Width for its usual width.
 
@@ -30,6 +32,7 @@ from PySide6.QtWidgets import (QAbstractButton, QAbstractScrollArea, QApplicatio
 from language import T
 
 SLIDE_MS = 180                     # how long a card takes to slide aside or into its new place
+LOCK_SLIDE_MS = 320                # a card just locked, on its way to the top: slower, so it's seen where it goes
 GHOST_OPACITY = 0.85               # the copy under the pointer
 SPOT_OPACITY = 0.3                 # the card at the place it will land
 SCROLL_EDGE = 36                   # a column scrolls while the card is held this near its top or bottom ...
@@ -63,11 +66,12 @@ def faded(shot: QPixmap, opacity: float) -> QPixmap:
 class _Card:
     home: str                      # its usual column
     head: QHBoxLayout              # its title row
-    fixed: bool = False            # locked on its own
+    fixed: bool = False            # locked on its own: at the top of its column
 
 
 class CardMover(QObject):
-    """Drags cards between places in two (or more) columns. moved() follows a card let go in another place."""
+    """Drags cards between places in two (or more) columns. moved() follows a card let go in another place, and one
+    that changed its place by being locked or unlocked."""
 
     moved = Signal()
 
@@ -78,8 +82,8 @@ class CardMover(QObject):
         self.press: tuple[QFrame, QPointF] | None = None
         self.dragging: QFrame | None = None
         self.locked = False                            # Lock Cards: no card can be picked up
-        # One plan per column, made when a drag starts: its locked cards at their places, and the others in order
-        self.plans: dict[str, tuple[list[tuple[int, QWidget]], list[QWidget]]] = {}
+        # One plan per column, made when a drag starts: its locked cards (at its top), and the others in order
+        self.plans: dict[str, tuple[list[QWidget], list[QWidget]]] = {}
         self.origin_column = ""
         self.origin_slot = 0
         self.origin_stretch = 0
@@ -96,6 +100,7 @@ class CardMover(QObject):
         self.spot_picture.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.grabber: QWidget | None = None            # holds the mouse for the whole drag
         self.slides: dict[QWidget, tuple[QPropertyAnimation, QLabel, QSizePolicy]] = {}
+        self.scroll_slide: QPropertyAnimation | None = None      # a column scrolling up to a card just locked
         # A mouse can report its position a thousand times a second: only the newest counts, handled about 60 times
         # a second (at once when 16 ms have passed, otherwise by this timer).
         self.pending: QPointF | None = None
@@ -133,7 +138,7 @@ class CardMover(QObject):
             tip = T("Drag this card (by its title or any empty part) to another place, in this column or the other "
                     "one.")
         elif not self.locked:
-            tip = T("Locked in place: its padlock unlocks it.")
+            tip = T("Locked at the top of its column: its padlock unlocks it.")
         else:
             tip = T("Lock Cards is on: every card stays where it is.")
         for w in self._titles_of(frame):
@@ -146,11 +151,54 @@ class CardMover(QObject):
         for frame in self.cards:
             self._show_draggable(frame)
 
-    def set_card_locked(self, title: str, locked: bool) -> None:
-        frame = self.card_by_title(title)
-        if frame is not None:
-            self.cards[frame].fixed = locked
+    def set_locked_cards(self, titles: list[str]) -> None:
+        """Which cards are locked on their own, all at once (the saved ones). apply_orders puts them at the top."""
+        for frame, c in self.cards.items():
+            c.fixed = card_title(frame) in titles
             self._show_draggable(frame)
+
+    def set_card_locked(self, title: str, locked: bool) -> None:
+        """Lock or unlock one card. Locked, it slides to the top of its column, below the ones locked before it (the
+        column scrolls up if that is out of sight). Unlocked, it comes right after the ones still locked."""
+        frame = self.card_by_title(title)
+        if frame is None or self.dragging is not None or self.cards[frame].fixed == locked:
+            return
+        self.cards[frame].fixed = locked
+        self._show_draggable(frame)
+        column = self._column_of_widget(frame)
+        if column is None:
+            return
+        was = self.column_cards(column)
+        rest = [f for f in was if f is not frame]
+        at = sum(self.cards[f].fixed for f in rest)
+        order = rest[:at] + [frame] + rest[at:]
+        if order == was:
+            return
+        self.settle()
+        layout, widget, area = self.columns[column]
+        before = {f: f.pos() for f in rest + [frame]}           # this one last: its picture passes over the others
+        self._place(column, order)
+        layout.activate()
+        if widget.isVisible():
+            self._slide_from(before, {frame: LOCK_SLIDE_MS})
+            if locked:
+                self._scroll_up_to(area, layout.itemAt(layout.indexOf(frame)).geometry().top())
+        self.moved.emit()
+
+    def _scroll_up_to(self, area: QWidget, y: int) -> None:
+        """The column scrolls up, along with the card just locked, if its new place is above what's in sight."""
+        if not isinstance(area, QAbstractScrollArea) or area.verticalScrollBar().value() <= y:
+            return
+        bar = area.verticalScrollBar()
+        if self.scroll_slide is not None:
+            self.scroll_slide.stop()
+            self.scroll_slide.deleteLater()
+        self.scroll_slide = QPropertyAnimation(bar, b"value", self)
+        self.scroll_slide.setDuration(LOCK_SLIDE_MS)
+        self.scroll_slide.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self.scroll_slide.setStartValue(bar.value())
+        self.scroll_slide.setEndValue(y)
+        self.scroll_slide.start()
 
     def card_locked(self, title: str) -> bool:
         frame = self.card_by_title(title)
@@ -202,24 +250,10 @@ class CardMover(QObject):
                     w.show()
             layout.insertWidget(i, w, stretch)
 
-    @staticmethod
-    def _compose(fixed: list[tuple[int, QWidget]], free: list[QWidget]) -> list[QWidget]:
-        """A column's cards with its locked ones at their places: free cards fill the other places, in order. A
-        locked card whose place is past the end (its column has fewer cards now) comes last."""
-        out: list[QWidget] = []
-        fi = li = 0
-        for i in range(len(fixed) + len(free)):
-            if li < len(fixed) and (fixed[li][0] <= i or fi >= len(free)):
-                out.append(fixed[li][1])
-                li += 1
-            else:
-                out.append(free[fi])
-                fi += 1
-        return out
-
     def apply_orders(self, orders: dict[str, list[str]]) -> None:
         """Every column's order at once. A card goes to the column whose list names it (its usual column if that
-        one does); a card no list names goes to its usual column, at its usual place. Unknown titles are skipped."""
+        one does); a card no list names goes to its usual column, at its usual place. Unknown titles are skipped.
+        Each column's locked cards come first, whatever its list says (up to v1.6.21 they could be anywhere)."""
         if self.dragging is not None:
             return
         self.settle()
@@ -243,6 +277,7 @@ class CardMover(QObject):
                 if where[frame] is None:
                     seq.insert(min(i, len(seq)), frame)
                 i += 1
+            seq.sort(key=lambda f: not self.cards[f].fixed)     # locked ones first, otherwise in the same order
             self._place(name, seq)
         for layout, _w, _a in self.columns.values():
             layout.activate()
@@ -330,17 +365,16 @@ class CardMover(QObject):
         if column is None:
             return
         self.settle()
-        # Each column's plan: its locked cards keep their places (counted with the dragged card where it is now),
-        # the others are free to move
+        # Each column's plan: its locked cards stay at its top, the others are free to move below them
         self.plans = {}
         for name in self.columns:
-            fixed: list[tuple[int, QWidget]] = []
+            fixed: list[QWidget] = []
             free: list[QWidget] = []
-            for i, f in enumerate(self.column_cards(name)):
+            for f in self.column_cards(name):
                 if f is frame:
                     self.origin_slot = len(free)
                 elif self.cards[f].fixed:
-                    fixed.append((i, f))
+                    fixed.append(f)
                 else:
                     free.append(f)
             self.plans[name] = (fixed, free)
@@ -420,10 +454,15 @@ class CardMover(QObject):
             free = list(free)
             if c == column:
                 free.insert(index, self.spot)
-            self._place(c, self._compose(fixed, free))
+            self._place(c, fixed + free)
         self.spot.show()
         for c in touched:
             self.columns[c][0].activate()                           # every card gets its new place at once ...
+        self._slide_from(before)                                    # ... and is slid there from where it was
+
+    def _slide_from(self, before: dict[QWidget, QPoint], slower: dict[QWidget, int] | None = None) -> None:
+        """Slide every card from where it was to where its column has it now, if that changed (in SLIDE_MS, or the
+        time given for it)."""
         for card, was in before.items():
             if card.isHidden() and card not in self.slides:
                 continue
@@ -433,14 +472,14 @@ class CardMover(QObject):
             layout = self.columns[c][0]
             now = layout.itemAt(layout.indexOf(card)).geometry().topLeft()
             if now != was:
-                self._slide(card, was, now)                         # ... and is slid there from where it was
+                self._slide(card, was, now, (slower or {}).get(card, SLIDE_MS))
 
     def _shown_at(self, card: QWidget) -> QPoint:
         """Where a card shows: its picture's place while it slides, otherwise its own."""
         running = self.slides.get(card)
         return running[1].pos() if running is not None else card.pos()
 
-    def _slide(self, card: QWidget, start: QPoint, end: QPoint) -> None:
+    def _slide(self, card: QWidget, start: QPoint, end: QPoint, ms: int = SLIDE_MS) -> None:
         """Slide a picture of the card from start to end; the card itself waits at end, hidden (its room kept), and
         shows again when the picture arrives. Moving the live card would draw everything in it (tables, the
         activity log, styled text) again at every step of the slide."""
@@ -467,7 +506,7 @@ class CardMover(QObject):
         card.setSizePolicy(keep)
         card.hide()
         anim = QPropertyAnimation(stand_in, b"pos", self)
-        anim.setDuration(SLIDE_MS)
+        anim.setDuration(ms)
         anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         anim.setStartValue(start)
         anim.setEndValue(end)

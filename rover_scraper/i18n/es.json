@@ -16,8 +16,8 @@
    "es": "Restablecer ancho del panel"
   },
   {
-   "en": "Locked in place: its padlock unlocks it.",
-   "es": "Bloqueada en su lugar: su candado la desbloquea."
+   "en": "Locked at the top of its column: its padlock unlocks it.",
+   "es": "Bloqueada en la parte de arriba de su columna: su candado la desbloquea."
   },
   {
    "en": "Lock Cards is on: every card stays where it is.",
@@ -1044,16 +1044,16 @@
    "es": "Hasta"
   },
   {
-   "en": "Locked in place: this card can't be dragged, and the other cards move around it. Click to unlock it.",
-   "es": "Bloqueada en su lugar: esta tarjeta no se puede arrastrar y las demás se mueven a su alrededor. Haz clic para desbloquearla."
+   "en": "Locked at the top of its column: this card stays there, and the other cards move below it. Click to unlock it.",
+   "es": "Bloqueada en la parte de arriba de su columna: esta tarjeta se queda ahí y las demás se mueven debajo de ella. Haz clic para desbloquearla."
   },
   {
    "en": "Unlock Card",
    "es": "Desbloquear tarjeta"
   },
   {
-   "en": "Lock this card in place: it can't be dragged, and the other cards move around it.",
-   "es": "Bloquear esta tarjeta en su lugar: no se podrá arrastrar y las demás se moverán a su alrededor."
+   "en": "Lock this card at the top of its column: it stays there, and the other cards move below it.",
+   "es": "Bloquear esta tarjeta en la parte de arriba de su columna: se queda ahí y las demás se mueven debajo de ella."
   },
   {
    "en": "Lock Card",
